@@ -1,0 +1,133 @@
+"use client";
+import { eligiblePlayers, isComplete, openSlots, Position } from "@/engine";
+import { useDraftStore } from "@/state/draftStore";
+import { PitchBoard } from "./PitchBoard";
+import { Meters } from "./Meters";
+import { FormationSelector } from "./FormationSelector";
+import { PlayerChip } from "./PlayerChip";
+
+function Badge({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="rounded-full border border-pitch-600 bg-pitch-700 px-2 py-0.5 text-chalk-dim">
+      {children}
+    </span>
+  );
+}
+
+function NeedsHint({ open }: { open: { category: Position }[] }) {
+  const order: Position[] = ["GK", "DEF", "MID", "FWD"];
+  const counts = order
+    .map((c) => ({ c, n: open.filter((s) => s.category === c).length }))
+    .filter((x) => x.n > 0);
+  if (counts.length === 0) return null;
+  return (
+    <p className="text-center text-xs text-chalk-dim">
+      Still needed:{" "}
+      {counts.map((x, i) => (
+        <span key={x.c}>
+          {i > 0 && <span className="text-pitch-600"> · </span>}
+          <span className="text-chalk">{x.n}</span> {x.c}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+export function DraftView() {
+  const { formationName, draft, current, setFormation, roll, pick, reroll, simulate } = useDraftStore();
+  const complete = isComplete(draft);
+  const open = openSlots(draft);
+  const eligible = current ? eligiblePlayers(current, draft) : [];
+  const filled = draft.picks.length;
+
+  return (
+    <div className="mx-auto max-w-5xl px-5 py-8">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+        <section className="space-y-5">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-display text-xl font-bold">Your XI</h2>
+            <span className="font-display text-lg tnum">
+              {filled}
+              <span className="text-pitch-600">/11</span>
+            </span>
+          </div>
+          <FormationSelector value={formationName} onChange={setFormation} locked={filled > 0} />
+          <PitchBoard draft={draft} />
+          <Meters picks={draft.picks} />
+          {complete ? (
+            <button
+              onClick={simulate}
+              className="w-full rounded-full bg-gold px-6 py-3.5 font-display text-base font-bold text-pitch-900 transition-transform duration-300 hover:scale-[1.02]"
+            >
+              Play the season →
+            </button>
+          ) : (
+            <NeedsHint open={open} />
+          )}
+        </section>
+
+        <section className="space-y-4">
+          {!current && !complete && (
+            <div className="flex flex-col items-center gap-4 rounded-2xl border border-pitch-600/70 bg-pitch-850 p-8 text-center">
+              <p className="max-w-xs text-sm text-chalk-dim">
+                Roll to land on a real club-season. Pick one player into an open slot. Repeat until
+                your eleven is set.
+              </p>
+              <button
+                onClick={roll}
+                className="grid h-24 w-24 place-items-center rounded-2xl bg-grass text-4xl text-pitch-900 transition-transform duration-300 hover:scale-105 active:scale-95"
+                aria-label="Roll the dice"
+              >
+                🎲
+              </button>
+              <span className="font-display text-sm tnum text-chalk-dim">Roll #{draft.rollsUsed + 1}</span>
+            </div>
+          )}
+
+          {complete && !current && (
+            <div className="rounded-2xl border border-grass/30 bg-pitch-800 p-8 text-center text-chalk-dim">
+              Squad complete. Time to chase 38-0.
+            </div>
+          )}
+
+          {current && (
+            <div className="reveal space-y-4 rounded-2xl border border-pitch-600/70 bg-pitch-850 p-5">
+              <div>
+                <div className="text-[11px] uppercase tracking-[0.2em] text-grass">You rolled</div>
+                <div className="font-display text-2xl font-bold leading-tight">{current.clubName}</div>
+                <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                  <Badge>{current.league}</Badge>
+                  <Badge>{current.seasonLabel}</Badge>
+                  <Badge>finished #{current.finalPosition}</Badge>
+                </div>
+              </div>
+
+              <div className="text-[11px] uppercase tracking-wider text-chalk-dim">
+                Pick one for an open slot
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {eligible.length === 0 && (
+                  <p className="col-span-full text-sm text-amber">
+                    No fit for your open slots from this squad. Reroll.
+                  </p>
+                )}
+                {eligible.map((p) => {
+                  const slot = open.find((s) => s.category === p.position);
+                  return slot ? <PlayerChip key={p.id} player={p} onClick={() => pick(p, slot.id)} /> : null;
+                })}
+              </div>
+
+              <button
+                onClick={reroll}
+                disabled={draft.rerollsRemaining <= 0}
+                className="w-full rounded-full border border-pitch-600 bg-pitch-700 px-4 py-2 text-sm text-chalk-dim transition-colors hover:border-grass/50 hover:text-chalk disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Reroll · {draft.rerollsRemaining} left
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

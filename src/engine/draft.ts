@@ -1,21 +1,28 @@
-import { ClubSeason, DraftState, Formation, FormationSlot, SeedPlayer } from "./types";
+import { ClubSeason, DraftState, Formation, FormationSlot, Position, SeedPlayer } from "./types";
 
-export const FORMATION_433: Formation = {
-  name: "4-3-3",
-  slots: [
-    { id: "GK1", category: "GK" },
-    { id: "DEF1", category: "DEF" },
-    { id: "DEF2", category: "DEF" },
-    { id: "DEF3", category: "DEF" },
-    { id: "DEF4", category: "DEF" },
-    { id: "MID1", category: "MID" },
-    { id: "MID2", category: "MID" },
-    { id: "MID3", category: "MID" },
-    { id: "FWD1", category: "FWD" },
-    { id: "FWD2", category: "FWD" },
-    { id: "FWD3", category: "FWD" },
-  ],
-};
+function buildFormation(name: string, counts: Record<Position, number>): Formation {
+  const order: Position[] = ["GK", "DEF", "MID", "FWD"];
+  const slots: FormationSlot[] = [];
+  for (const cat of order) {
+    for (let i = 1; i <= counts[cat]; i++) slots.push({ id: `${cat}${i}`, category: cat });
+  }
+  return { name, slots };
+}
+
+/** Selectable formations (all 11 outfield+GK). */
+export const FORMATIONS: Formation[] = [
+  buildFormation("4-3-3", { GK: 1, DEF: 4, MID: 3, FWD: 3 }),
+  buildFormation("4-4-2", { GK: 1, DEF: 4, MID: 4, FWD: 2 }),
+  buildFormation("3-5-2", { GK: 1, DEF: 3, MID: 5, FWD: 2 }),
+  buildFormation("4-2-3-1", { GK: 1, DEF: 4, MID: 5, FWD: 1 }),
+  buildFormation("5-3-2", { GK: 1, DEF: 5, MID: 3, FWD: 2 }),
+];
+
+export const FORMATION_433: Formation = FORMATIONS[0];
+
+export function formationByName(name: string): Formation {
+  return FORMATIONS.find((f) => f.name === name) ?? FORMATION_433;
+}
 
 export function newDraft(formation: Formation, rerolls = 3): DraftState {
   return { formation, picks: [], rollsUsed: 0, rerollsRemaining: rerolls };

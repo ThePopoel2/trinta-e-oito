@@ -2,22 +2,52 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-8 text-center">
-      <h1 className="text-5xl font-extrabold tracking-tight text-[#F4F6F5]">
-        38<span className="text-[#E8B931]">-</span>0
-      </h1>
-      <p className="max-w-md text-emerald-200/70">
-        Draft an XI from football history. Play a 38-game season. Can you go unbeaten — and perfect?
-      </p>
-      <Link
-        href="/draft"
-        className="rounded-xl bg-emerald-600 px-6 py-3 text-lg font-bold text-black hover:bg-emerald-500"
-      >
-        Start a draft
-      </Link>
-      <p className="text-xs text-emerald-200/40">
-        Prototype · fictional players · not affiliated with any club, league, or person.
-      </p>
-    </main>
+    <div className="mx-auto max-w-5xl px-5">
+      <section className="flex flex-col items-center pt-20 pb-16 text-center sm:pt-28">
+        <p className="mb-6 text-xs uppercase tracking-[0.35em] text-grass">
+          Draft · Simulate · Go unbeaten
+        </p>
+
+        <h1 className="font-display text-[clamp(4.5rem,22vw,12rem)] font-bold leading-[0.82] tracking-tighter tnum">
+          38<span className="text-gold">–</span>0
+        </h1>
+
+        <p className="mt-8 max-w-xl text-balance text-lg text-chalk-dim">
+          Assemble an XI from football history, then play a full 38-game season against the legends.
+          Thirty-eight wins. Zero losses. Zero draws. One slip and perfection is gone for good.
+        </p>
+
+        <Link
+          href="/draft"
+          className="mt-10 rounded-full bg-grass px-8 py-3.5 text-base font-semibold text-pitch-900 transition-transform duration-300 hover:scale-[1.03]"
+        >
+          Start a draft
+        </Link>
+
+        <ol className="mt-16 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-display text-sm tracking-wide">
+          <li className="text-chalk-dim">Champion</li>
+          <li className="text-pitch-600">→</li>
+          <li className="text-chalk">Invincible</li>
+          <li className="text-pitch-600">→</li>
+          <li className="text-gold">Perfect</li>
+        </ol>
+      </section>
+
+      <section className="grid gap-px overflow-hidden rounded-2xl border border-pitch-600/60 bg-pitch-600/40 sm:grid-cols-3">
+        {[
+          ["Roll the dice", "Each roll lands on a real club-season, 1992 to today, six leagues."],
+          ["Draft your XI", "Pick one real player from that squad into an open slot. Build chemistry."],
+          ["Chase 38-0", "Play the season match by match. Watch the table. Hold your nerve."],
+        ].map(([title, copy], i) => (
+          <div key={title} className="bg-pitch-850 p-6">
+            <div className="font-display text-sm text-grass tnum">0{i + 1}</div>
+            <h3 className="mt-2 font-display text-lg font-semibold">{title}</h3>
+            <p className="mt-1 text-sm text-chalk-dim">{copy}</p>
+          </div>
+        ))}
+      </section>
+
+      <div className="h-20" />
+    </div>
   );
 }

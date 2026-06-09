@@ -1,20 +1,25 @@
 import { SeedPlayer } from "@/engine";
+import { ovrRingClass, ovrTextClass } from "./tokens";
 
 export function PlayerChip({ player, onClick }: { player: SeedPlayer; onClick?: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="flex items-center justify-between gap-3 rounded-lg bg-[#13352a] px-3 py-2 text-left ring-1 ring-emerald-900/50 transition hover:ring-emerald-400"
+      className="group flex w-full items-center justify-between gap-3 rounded-xl border border-pitch-600/70 bg-pitch-800 px-3.5 py-2.5 text-left transition-colors duration-200 hover:border-grass/70 hover:bg-pitch-700"
     >
-      <div>
-        <div className="text-sm font-semibold text-[#F4F6F5]">{player.name}</div>
-        <div className="text-xs text-emerald-300/70">
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-semibold text-chalk">{player.name}</span>
+        <span className="block text-xs text-chalk-dim">
           {player.position} · {player.nationality}
-        </div>
-      </div>
-      <div className="rounded bg-emerald-500/20 px-2 py-1 text-sm font-bold text-emerald-300">
+        </span>
+      </span>
+      <span
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg font-display text-sm font-bold tnum ring-1 ${ovrRingClass(
+          player.rating.ovr
+        )} ${ovrTextClass(player.rating.ovr)}`}
+      >
         {player.rating.ovr}
-      </div>
+      </span>
     </button>
   );
 }

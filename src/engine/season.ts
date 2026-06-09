@@ -53,11 +53,11 @@ function fullLeagueFixtures(ids: string[]): Fixture[] {
   return fx;
 }
 
-function emptyRow(teamId: string, teamName: string): StandingRow {
+export function emptyRow(teamId: string, teamName: string): StandingRow {
   return { teamId, teamName, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, points: 0 };
 }
 
-function applyResult(rows: Map<string, StandingRow>, r: MatchResult): void {
+export function applyResult(rows: Map<string, StandingRow>, r: MatchResult): void {
   const h = rows.get(r.homeId)!;
   const a = rows.get(r.awayId)!;
   h.played++;
@@ -82,7 +82,7 @@ function applyResult(rows: Map<string, StandingRow>, r: MatchResult): void {
   }
 }
 
-function sortStandings(rows: StandingRow[]): StandingRow[] {
+export function sortStandings(rows: StandingRow[]): StandingRow[] {
   return [...rows].sort(
     (x, y) =>
       y.points - x.points ||
@@ -92,7 +92,7 @@ function sortStandings(rows: StandingRow[]): StandingRow[] {
   );
 }
 
-function classifyTier(your: StandingRow, standings: StandingRow[]): WinTier {
+export function classifyTier(your: StandingRow, standings: StandingRow[]): WinTier {
   if (your.won === 38) return "PERFECT";
   if (your.lost === 0) return "INVINCIBLE";
   if (standings[0].teamId === your.teamId) return "CHAMPION";
