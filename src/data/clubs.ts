@@ -1,27 +1,12 @@
 import { aggregateStrength, ClubSeason, OpponentTeam, TeamStrength } from "@/engine";
 import { REAL_CLUB_SEASONS } from "./realClubs";
-import generatedRaw from "./generated.json";
 
-const generated = generatedRaw as unknown as ClubSeason[];
-
-// Dedupe key tolerant to club-name variants (e.g. "Inter Milan" vs "Internazionale").
-const ALIAS: Record<string, string> = {
-  intermilan: "internazionale",
-  fcbarcelona: "barcelona",
-  parissaintgermain: "parissaintgermain",
-};
+// Dedupe key tolerant to club-name variants ("Inter Milan" vs "Internazionale").
+const ALIAS: Record<string, string> = { intermilan: "internazionale", fcbarcelona: "barcelona" };
 function key(name: string, season: string): string {
   const n = name.toLowerCase().replace(/[^a-z0-9]/g, "");
   return `${ALIAS[n] ?? n}|${season}`;
 }
-
-const curatedKeys = new Set(REAL_CLUB_SEASONS.map((c) => key(c.clubName, c.seasonLabel)));
-
-/** Curated (hand-tuned) club-seasons take precedence; open-data fills the rest. */
-export const ALL_CLUB_SEASONS: ClubSeason[] = [
-  ...REAL_CLUB_SEASONS,
-  ...generated.filter((g) => !curatedKeys.has(key(g.clubName, g.seasonLabel))),
-];
 
 function bandFor(s: TeamStrength): OpponentTeam["difficultyBand"] {
   const avg = (s.att + s.def) / 2;
@@ -31,12 +16,46 @@ function bandFor(s: TeamStrength): OpponentTeam["difficultyBand"] {
   return "weak";
 }
 
-export const ALL_OPPONENT_BANK: OpponentTeam[] = ALL_CLUB_SEASONS.map((cs) => {
-  const strength = aggregateStrength(cs.players);
-  return {
+export function buildOpponentBank(clubSeasons: ClubSeason[]): OpponentTeam[] {
+  return clubSeasons.map((cs) => ({
     id: cs.id,
     name: `${cs.clubName} ${cs.seasonLabel}`,
-    strength,
-    difficultyBand: bandFor(strength),
-  };
-});
+    strength: aggregateStrength(cs.players),
+    difficultyBand: bandFor(aggregateStrength(cs.players)),
+  }));
+}
+
+export interface ClubData {
+  clubSeasons: ClubSeason[];
+  opponentBank: OpponentTeam[];
+}
+
+/** Curated-only data, bundled and available synchronously for instant first paint. */
+export const CURATED_ONLY: ClubData = {
+  clubSeasons: REAL_CLUB_SEASONS,
+  opponentBank: buildOpponentBank(REAL_CLUB_SEASONS),
+};
+
+let cache: ClubData | null = null;
+
+/**
+ * Load the full dataset: curated (bundled) + open-data (fetched from the static
+ * /clubs.json asset, so the ~9MB never bloats the JS bundle). Curated wins conflicts.
+ */
+export async function loadClubData(): Promise<ClubData> {
+  if (cache) return cache;
+  let generated: ClubSeason[] = [];
+  try {
+    const res = await fetch("/clubs.json");
+    if (res.ok) generated = (await res.json()) as ClubSeason[];
+  } catch {
+    /* asset missing / offline: fall back to curated only */
+  }
+  const curatedKeys = new Set(REAL_CLUB_SEASONS.map((c) => key(c.clubName, c.seasonLabel)));
+  const clubSeasons = [
+    ...REAL_CLUB_SEASONS,
+    ...generated.filter((g) => !curatedKeys.has(key(g.clubName, g.seasonLabel))),
+  ];
+  cache = { clubSeasons, opponentBank: buildOpponentBank(clubSeasons) };
+  return cache;
+}

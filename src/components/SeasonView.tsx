@@ -1,8 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { buildTimeline, createRng, GoalEvent, SeedPlayer } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { Tracker38, TrackerCell } from "./Tracker38";
 import { LeagueTable } from "./LeagueTable";
+import { LiveMatch } from "./LiveMatch";
 
 const TIER = {
   PERFECT: { label: "PERFECT", sub: "38 wins. 0 losses. 0 draws.", cls: "text-gold" },
@@ -11,24 +13,79 @@ const TIER = {
   NONE: { label: "Season over", sub: "Not this time. Roll again.", cls: "text-chalk-dim" },
 } as const;
 
+interface Live {
+  round: number;
+  events: GoalEvent[];
+  youSide: "home" | "away";
+  oppName: string;
+}
+
 export function SeasonView() {
-  const { season, revealed, autoplay, advance, playAll, toggleAutoplay, reset } = useDraftStore();
+  const { season, revealed, autoplay, draft, clubSeasons, advance, playAll, toggleAutoplay, reset } = useDraftStore();
+  const [live, setLive] = useState<Live | null>(null);
+  const [clock, setClock] = useState(0);
   const [copied, setCopied] = useState(false);
 
+  const playersById = useMemo(() => new Map(clubSeasons.map((c) => [c.id, c.players])), [clubSeasons]);
+  const yourPlayers = useMemo<SeedPlayer[]>(() => draft.picks.map((p) => p.player), [draft.picks]);
+
+  const total = season?.matchdays.length ?? 0;
+  const youId = season?.yourTeamId ?? "you";
+
+  const nameOf = useCallback(
+    (id: string) => (id === youId ? "Your XI" : season?.opponents.find((o) => o.id === id)?.name ?? id),
+    [season, youId]
+  );
+
+  const startLive = useCallback(
+    (round: number) => {
+      if (!season || round > total) return;
+      const m = season.matchdays[round - 1].yourMatch;
+      const youHome = m.homeId === youId;
+      const oppId = youHome ? m.awayId : m.homeId;
+      const opp = playersById.get(oppId) ?? [];
+      const rng = createRng(`tl:${round}:${m.homeGoals}-${m.awayGoals}:${oppId}`);
+      const events = buildTimeline(
+        m.homeGoals,
+        m.awayGoals,
+        youHome ? yourPlayers : opp,
+        youHome ? opp : yourPlayers,
+        rng
+      );
+      setLive({ round, events, youSide: youHome ? "home" : "away", oppName: nameOf(oppId) });
+      setClock(0);
+    },
+    [season, total, youId, playersById, yourPlayers, nameOf]
+  );
+
+  // animate the clock 0 -> 90
   useEffect(() => {
-    if (!season || !autoplay || revealed >= season.matchdays.length) return;
-    const t = setTimeout(advance, 520);
+    if (!live || clock >= 90) return;
+    const t = setTimeout(() => setClock((c) => Math.min(90, c + 1)), autoplay ? 24 : 48);
     return () => clearTimeout(t);
-  }, [season, autoplay, revealed, advance]);
+  }, [live, clock, autoplay]);
+
+  // commit a finished match to the table (brief full-time pause, deferred off the effect)
+  useEffect(() => {
+    if (!live || clock < 90) return;
+    const t = setTimeout(() => {
+      advance();
+      setLive(null);
+    }, 450);
+    return () => clearTimeout(t);
+  }, [live, clock, advance]);
+
+  // auto-play: chain into the next match
+  useEffect(() => {
+    if (autoplay && !live && revealed < total) {
+      const t = setTimeout(() => startLive(revealed + 1), 650);
+      return () => clearTimeout(t);
+    }
+  }, [autoplay, live, revealed, total, startLive]);
 
   if (!season) return null;
-
-  const total = season.matchdays.length;
-  const done = revealed >= total;
+  const done = revealed >= total && !live;
   const snap = revealed > 0 ? season.matchdays[revealed - 1] : null;
-  const youId = season.yourTeamId;
-  const nameOf = (id: string) =>
-    id === youId ? "Your XI" : season.opponents.find((o) => o.id === id)?.name ?? id;
 
   const cells: TrackerCell[] = season.matchdays.map((md, i) => {
     if (i >= revealed) return { r: null };
@@ -44,13 +101,7 @@ export function SeasonView() {
   const yourRow = snap?.standings.find((s) => s.teamId === youId);
   const pos = snap ? snap.standings.findIndex((s) => s.teamId === youId) + 1 : null;
   const perfectAlive = !yourRow || (yourRow.lost === 0 && yourRow.drawn === 0);
-
-  const cur = snap?.yourMatch;
-  const curYouHome = cur ? cur.homeId === youId : false;
-  const curWon = cur && ((curYouHome && cur.outcome === "home") || (!curYouHome && cur.outcome === "away"));
-  const curDraw = cur?.outcome === "draw";
-  const curScore = cur ? (curYouHome ? `${cur.homeGoals}–${cur.awayGoals}` : `${cur.awayGoals}–${cur.homeGoals}`) : "";
-  const curOpp = cur ? nameOf(curYouHome ? cur.awayId : cur.homeId) : "";
+  const tier = TIER[season.tier];
 
   function share() {
     const grid = season!.matchdays.map((md) => {
@@ -60,23 +111,21 @@ export function SeasonView() {
       return w ? "🟩" : m.outcome === "draw" ? "🟨" : "🟥";
     });
     const r = season!.yourRow;
-    const text = `38-0 — ${season!.tier}\n${r.won}W ${r.drawn}D ${r.lost}L · ${r.points} pts\n${grid
-      .slice(0, 19)
-      .join("")}\n${grid.slice(19).join("")}`;
+    const text = `38-0 — ${season!.tier}\n${r.won}W ${r.drawn}D ${r.lost}L · ${r.points} pts\n${grid.slice(0, 19).join("")}\n${grid.slice(19).join("")}`;
     navigator.clipboard?.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     });
   }
 
-  const tier = TIER[season.tier];
-
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-5 py-8">
       {/* HERO */}
-      {done ? (
+      {live ? (
+        <LiveMatch oppName={live.oppName} youSide={live.youSide} events={live.events} clock={clock} />
+      ) : done ? (
         <div className="reveal rounded-2xl border border-pitch-600/70 bg-pitch-850 p-7 text-center">
-          <div className="text-[11px] uppercase tracking-[0.3em] text-chalk-dim">Full time</div>
+          <div className="text-[11px] uppercase tracking-[0.3em] text-chalk-dim">Full season</div>
           <div className={`mt-2 font-display text-5xl font-bold tracking-tight ${tier.cls}`}>{tier.label}</div>
           <div className="mt-2 text-sm text-chalk-dim">{tier.sub}</div>
           <div className="mt-4 font-display text-lg tnum">
@@ -97,49 +146,34 @@ export function SeasonView() {
             </span>
             <StatusPill perfectAlive={perfectAlive} unbeaten={!!yourRow && yourRow.lost === 0} started={revealed > 0} />
           </div>
-
-          {cur ? (
-            <div className="reveal mt-4 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-[11px] uppercase tracking-wider text-chalk-dim">
-                  {curYouHome ? "Home" : "Away"} vs
-                </div>
-                <div className="truncate font-display text-xl font-semibold">{curOpp}</div>
-              </div>
-              <div className="text-center">
-                <div className="font-display text-4xl font-bold tnum">{curScore}</div>
-                <div
-                  className={`mt-0.5 text-xs font-bold uppercase tracking-wider ${
-                    curWon ? "text-grass" : curDraw ? "text-amber" : "text-rust"
-                  }`}
-                >
-                  {curWon ? "Win" : curDraw ? "Draw" : "Loss"}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <p className="mt-4 text-sm text-chalk-dim">
-              Your eleven is set against nineteen of history&apos;s best. Kick off when ready.
-            </p>
-          )}
-
-          {yourRow && (
-            <div className="mt-4 border-t border-pitch-700/60 pt-3 font-display text-sm tnum text-chalk-dim">
+          {yourRow ? (
+            <div className="mt-3 font-display text-sm tnum text-chalk-dim">
               <span className="text-grass">{yourRow.won}</span>W{" "}
               <span className="text-amber">{yourRow.drawn}</span>D{" "}
               <span className="text-rust">{yourRow.lost}</span>L · {yourRow.points} pts · {pos}
               {pos === 1 ? "st" : pos === 2 ? "nd" : pos === 3 ? "rd" : "th"}
             </div>
+          ) : (
+            <p className="mt-3 text-sm text-chalk-dim">
+              Your eleven against nineteen of history&apos;s best. Kick off when ready.
+            </p>
           )}
         </div>
       )}
 
       {/* CONTROLS */}
       <div className="flex flex-wrap items-center justify-center gap-2">
-        {!done ? (
+        {live ? (
+          <button
+            onClick={() => setClock(90)}
+            className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk hover:border-grass/50"
+          >
+            Skip to full time
+          </button>
+        ) : !done ? (
           <>
             <button
-              onClick={advance}
+              onClick={() => startLive(revealed + 1)}
               className="rounded-full bg-grass px-6 py-2.5 font-semibold text-pitch-900 transition-transform duration-200 hover:scale-[1.03]"
             >
               {revealed === 0 ? "Kick off →" : "Next match →"}
@@ -151,7 +185,10 @@ export function SeasonView() {
               {autoplay ? "⏸ Pause" : "▶ Auto-play"}
             </button>
             <button
-              onClick={playAll}
+              onClick={() => {
+                setLive(null);
+                playAll();
+              }}
               className="rounded-full border border-pitch-600 bg-pitch-700 px-4 py-2.5 text-sm text-chalk-dim hover:text-chalk"
             >
               Skip to result
@@ -194,17 +231,8 @@ export function SeasonView() {
   );
 }
 
-function StatusPill({
-  perfectAlive,
-  unbeaten,
-  started,
-}: {
-  perfectAlive: boolean;
-  unbeaten: boolean;
-  started: boolean;
-}) {
-  if (!started)
-    return <span className="text-xs uppercase tracking-wider text-chalk-dim">Ready</span>;
+function StatusPill({ perfectAlive, unbeaten, started }: { perfectAlive: boolean; unbeaten: boolean; started: boolean }) {
+  if (!started) return <span className="text-xs uppercase tracking-wider text-chalk-dim">Ready</span>;
   if (perfectAlive)
     return (
       <span className="rounded-full bg-gold/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-gold">

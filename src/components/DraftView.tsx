@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import { eligiblePlayers, isComplete, openSlots, Position } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { PitchBoard } from "./PitchBoard";
@@ -34,7 +35,11 @@ function NeedsHint({ open }: { open: { category: Position }[] }) {
 }
 
 export function DraftView() {
-  const { formationName, draft, current, setFormation, roll, pick, reroll, simulate } = useDraftStore();
+  const { formationName, draft, current, teamCount, initData, setFormation, roll, pick, reroll, simulate } =
+    useDraftStore();
+  useEffect(() => {
+    initData();
+  }, [initData]);
   const complete = isComplete(draft);
   const open = openSlots(draft);
   const eligible = current ? eligiblePlayers(current, draft) : [];
@@ -80,7 +85,9 @@ export function DraftView() {
               >
                 🎲
               </button>
-              <span className="font-display text-sm tnum text-chalk-dim">Roll #{draft.rollsUsed + 1}</span>
+              <span className="font-display text-sm tnum text-chalk-dim">
+                Roll #{draft.rollsUsed + 1} · {teamCount.toLocaleString()} club-seasons
+              </span>
             </div>
           )}
 

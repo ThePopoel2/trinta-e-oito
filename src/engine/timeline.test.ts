@@ -24,7 +24,10 @@ describe("goalMinute", () => {
     const rng = createRng("skew");
     let first = 0,
       second = 0;
-    for (let i = 0; i < 4000; i++) (goalMinute(rng) <= 45 ? first++ : second++);
+    for (let i = 0; i < 4000; i++) {
+      if (goalMinute(rng) <= 45) first++;
+      else second++;
+    }
     expect(second).toBeGreaterThan(first);
   });
 });

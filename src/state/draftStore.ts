@@ -3,6 +3,7 @@ import { create } from "zustand";
 import {
   ClubSeason,
   DraftState,
+  OpponentTeam,
   SeasonByMatchday,
   SeedPlayer,
   DEFAULT_PARAMS,
@@ -16,16 +17,21 @@ import {
   simulateSeasonByMatchday,
   createRng,
 } from "@/engine";
-import { ALL_CLUB_SEASONS as CLUB_SEASONS, ALL_OPPONENT_BANK as OPPONENT_BANK } from "@/data/clubs";
+import { CURATED_ONLY, loadClubData } from "@/data/clubs";
 
 interface DraftStore {
+  clubSeasons: ClubSeason[];
+  opponentBank: OpponentTeam[];
+  dataLoaded: boolean;
+  teamCount: number;
   formationName: string;
   draft: DraftState;
   current: ClubSeason | null;
   rollNonce: number;
   season: SeasonByMatchday | null;
-  revealed: number; // matchdays revealed during playback (0..38)
+  revealed: number;
   autoplay: boolean;
+  initData: () => Promise<void>;
   setFormation: (name: string) => void;
   roll: () => void;
   pick: (player: SeedPlayer, slotId: string) => void;
@@ -40,6 +46,10 @@ interface DraftStore {
 const DEFAULT_FORMATION = FORMATIONS[0].name;
 
 export const useDraftStore = create<DraftStore>((set, get) => ({
+  clubSeasons: CURATED_ONLY.clubSeasons,
+  opponentBank: CURATED_ONLY.opponentBank,
+  dataLoaded: false,
+  teamCount: CURATED_ONLY.clubSeasons.length,
   formationName: DEFAULT_FORMATION,
   draft: newDraft(formationByName(DEFAULT_FORMATION)),
   current: null,
@@ -48,14 +58,25 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
   revealed: 0,
   autoplay: false,
 
+  initData: async () => {
+    if (get().dataLoaded) return;
+    const data = await loadClubData();
+    set({
+      clubSeasons: data.clubSeasons,
+      opponentBank: data.opponentBank,
+      dataLoaded: true,
+      teamCount: data.clubSeasons.length,
+    });
+  },
+
   setFormation: (name) => {
-    if (get().draft.picks.length > 0) return; // lock once drafting starts
+    if (get().draft.picks.length > 0) return;
     set({ formationName: name, draft: newDraft(formationByName(name)), current: null });
   },
 
   roll: () => {
     const nonce = get().rollNonce + 1;
-    const cs = rollClubSeason(CLUB_SEASONS, createRng(`roll:${nonce}:${Date.now()}`));
+    const cs = rollClubSeason(get().clubSeasons, createRng(`roll:${nonce}:${Date.now()}`));
     set((s) => ({ current: cs, rollNonce: nonce, draft: { ...s.draft, rollsUsed: s.draft.rollsUsed + 1 } }));
   },
 
@@ -69,16 +90,16 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
     const { draft, rollNonce } = get();
     if (draft.rerollsRemaining <= 0) return;
     const nonce = rollNonce + 1;
-    const cs = rollClubSeason(CLUB_SEASONS, createRng(`reroll:${nonce}:${Date.now()}`));
+    const cs = rollClubSeason(get().clubSeasons, createRng(`reroll:${nonce}:${Date.now()}`));
     set({ current: cs, rollNonce: nonce, draft: { ...draft, rerollsRemaining: draft.rerollsRemaining - 1 } });
   },
 
   simulate: () => {
-    const { draft } = get();
+    const { draft, opponentBank } = get();
     if (!isComplete(draft)) return;
     const strength = teamStrengthFromDraft(draft.picks);
     const seed = `run:${Date.now()}:${Math.random()}`;
-    const season = simulateSeasonByMatchday(strength, "you", "Your XI", OPPONENT_BANK, seed, DEFAULT_PARAMS);
+    const season = simulateSeasonByMatchday(strength, "you", "Your XI", opponentBank, seed, DEFAULT_PARAMS);
     set({ season, revealed: 0, autoplay: false });
   },
 

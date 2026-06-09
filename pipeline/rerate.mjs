@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { ratingFromSitelinks, deriveAttDef } from "./lib/rating.mjs";
 
-const OUT = "src/data/generated.json";
+const OUT = "public/clubs.json";
 const data = JSON.parse(readFileSync(OUT, "utf8"));
 
 let n = 0;
