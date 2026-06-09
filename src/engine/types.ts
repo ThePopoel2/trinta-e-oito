@@ -1,0 +1,110 @@
+export type Position = "GK" | "DEF" | "MID" | "FWD";
+
+export interface PlayerRating {
+  ovr: number; // 40..99
+  att: number; // 0..100
+  def: number; // 0..100
+}
+
+export interface SeedPlayer {
+  id: string;
+  name: string; // fictional
+  position: Position;
+  nationality: string; // fictional code, e.g. "AZ"
+  rating: PlayerRating;
+}
+
+export interface ClubSeason {
+  id: string; // e.g. "rotstern-1994"
+  clubName: string; // fictional
+  seasonLabel: string; // e.g. "1994"
+  era: number; // decade bucket, e.g. 1990
+  finalPosition: number;
+  players: SeedPlayer[];
+}
+
+export interface FormationSlot {
+  id: string; // "GK1", "DEF1"...
+  category: Position;
+}
+
+export interface Formation {
+  name: string; // "4-3-3"
+  slots: FormationSlot[];
+}
+
+export interface DraftPick {
+  slotId: string;
+  player: SeedPlayer;
+  fromClubSeasonId: string;
+  clubName: string;
+  era: number;
+}
+
+export interface DraftState {
+  formation: Formation;
+  picks: DraftPick[];
+  rollsUsed: number;
+  rerollsRemaining: number;
+}
+
+export interface TeamStrength {
+  att: number; // 0..100
+  def: number; // 0..100
+}
+
+export type DifficultyBand = "weak" | "mid" | "strong" | "titan";
+
+export interface OpponentTeam {
+  id: string;
+  name: string;
+  strength: TeamStrength;
+  difficultyBand: DifficultyBand;
+}
+
+export interface MatchResult {
+  homeId: string;
+  awayId: string;
+  homeGoals: number;
+  awayGoals: number;
+  outcome: "home" | "away" | "draw";
+}
+
+export interface StandingRow {
+  teamId: string;
+  teamName: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  gf: number;
+  ga: number;
+  gd: number;
+  points: number;
+}
+
+export type WinTier = "PERFECT" | "INVINCIBLE" | "CHAMPION" | "NONE";
+
+export interface SeasonResult {
+  standings: StandingRow[];
+  yourTeamId: string;
+  yourRow: StandingRow;
+  results: MatchResult[];
+  tier: WinTier;
+}
+
+export interface SimParams {
+  base: number;
+  gammaHome: number;
+  k: number;
+  rho: number;
+  maxGoals: number;
+}
+
+export const DEFAULT_PARAMS: SimParams = {
+  base: Math.log(1.35),
+  gammaHome: 0.27,
+  k: 0.6,
+  rho: -0.06,
+  maxGoals: 9,
+};
