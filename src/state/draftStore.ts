@@ -16,7 +16,7 @@ import {
   simulateSeasonByMatchday,
   createRng,
 } from "@/engine";
-import { REAL_CLUB_SEASONS as CLUB_SEASONS, REAL_OPPONENT_BANK as OPPONENT_BANK } from "@/data/realClubs";
+import { ALL_CLUB_SEASONS as CLUB_SEASONS, ALL_OPPONENT_BANK as OPPONENT_BANK } from "@/data/clubs";
 
 interface DraftStore {
   formationName: string;
