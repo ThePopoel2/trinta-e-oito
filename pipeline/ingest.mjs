@@ -1,12 +1,12 @@
-// Comprehensive open-data ingest: all big-5 leagues, 1990-2026.
-// Wikidata participants (P1923, disambiguated via P3450) + dated memberships (P54) -> club-seasons.
-// Resumable: per-club SPARQL results cached on disk; generated.json written incrementally.
-// Run: node pipeline/ingest.mjs
+// Comprehensive open-data ingest: big-5 (1990-2026) + J1 League (1993-2025).
+// big-5: Wikidata participants (P1923, disambiguated via P3450) per league-season.
+// J1: P1923 is empty, so generate per-club calendar-year seasons from dated memberships.
+// Ratings: fame (sitelinks) + league strength + age-at-season (DOB). Resumable disk cache.
 
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from "node:fs";
 import { sparql, qid } from "./lib/sparql.mjs";
 import { primaryPosition } from "./lib/positions.mjs";
-import { ratingFromSitelinks, deriveAttDef } from "./lib/rating.mjs";
+import { ratingFor, deriveAttDef } from "./lib/rating.mjs";
 
 const OUT = "public/clubs.json";
 const CACHE = "pipeline/.cache";
@@ -18,7 +18,8 @@ const LEAGUE_QID = {
   Bundesliga: "Q82595",
   "Ligue 1": "Q13394",
 };
-const LEAGUES = Object.keys(LEAGUE_QID);
+const J1_QID = "Q276445";
+const BIG5 = Object.keys(LEAGUE_QID);
 const YEARS = [];
 for (let y = 1990; y <= 2025; y++) YEARS.push(y);
 
@@ -32,7 +33,6 @@ function seasonStr(y) {
   const sameCentury = Math.floor(y / 100) === Math.floor(e / 100);
   return `${y}–${sameCentury ? String(e % 100).padStart(2, "0") : e}`;
 }
-
 function labelCandidates(league, y) {
   const ss = seasonStr(y);
   switch (league) {
@@ -78,11 +78,12 @@ async function participants(label, leagueQid) {
 
 function squadQuery(clubQid) {
   return `
-SELECT ?player ?playerLabel ?posLabel ?natLabel ?start ?end ?sitelinks WHERE {
+SELECT ?player ?playerLabel ?posLabel ?natLabel ?start ?end ?sitelinks ?dob WHERE {
   ?player p:P54 ?st . ?st ps:P54 wd:${clubQid} .
   ?player wikibase:sitelinks ?sitelinks .
   OPTIONAL { ?st pq:P580 ?start. } OPTIONAL { ?st pq:P582 ?end. }
   OPTIONAL { ?player wdt:P413 ?pos. } OPTIONAL { ?player wdt:P27 ?nat. }
+  OPTIONAL { ?player wdt:P569 ?dob. }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
 }`;
 }
@@ -93,7 +94,7 @@ async function clubRows(cq) {
     try {
       return JSON.parse(readFileSync(p, "utf8"));
     } catch {
-      /* corrupt cache entry: refetch below */
+      /* corrupt: refetch */
     }
   }
   let rows;
@@ -101,7 +102,7 @@ async function clubRows(cq) {
     rows = await sparql(squadQuery(cq));
   } catch (e) {
     console.log(`\n  skip club ${cq}: ${e.message}`);
-    return []; // one bad club must not kill the batch
+    return [];
   }
   mkdirSync(CACHE, { recursive: true });
   writeFileSync(p, JSON.stringify(rows));
@@ -112,10 +113,11 @@ function processMemberships(rows) {
   const players = new Map();
   for (const r of rows) {
     const id = r.player.value;
-    if (!players.has(id)) players.set(id, { name: r.playerLabel?.value, pos: new Set(), nat: r.natLabel?.value, sitelinks: Number(r.sitelinks?.value || 0), intervals: [], seen: new Set() });
+    if (!players.has(id)) players.set(id, { name: r.playerLabel?.value, pos: new Set(), nat: r.natLabel?.value, sitelinks: Number(r.sitelinks?.value || 0), dobYear: r.dob?.value ? Number(r.dob.value.slice(0, 4)) : null, intervals: [], seen: new Set() });
     const p = players.get(id);
     if (r.posLabel?.value) p.pos.add(r.posLabel.value);
     if (r.natLabel?.value && !p.nat) p.nat = r.natLabel.value;
+    if (r.dob?.value && !p.dobYear) p.dobYear = Number(r.dob.value.slice(0, 4));
     if (r.start?.value) {
       const start = r.start.value.slice(0, 10);
       const end = r.end?.value ? r.end.value.slice(0, 10) : null;
@@ -134,9 +136,7 @@ function inSeason(intervals, winStart, winEnd) {
   return false;
 }
 
-function buildClubSeason(clubLabel, league, startYear, seasonLabel, players) {
-  const winStart = `${startYear}-07-01`;
-  const winEnd = `${startYear + 1}-06-30`;
+function buildClubSeason(clubLabel, league, seasonLabel, era, winStart, winEnd, midYear, players) {
   const cands = [...players.values()].filter((p) => p.name && inSeason(p.intervals, winStart, winEnd));
   const byBucket = { GK: [], DEF: [], MID: [], FWD: [] };
   for (const p of cands) byBucket[primaryPosition([...p.pos])].push(p);
@@ -149,11 +149,12 @@ function buildClubSeason(clubLabel, league, startYear, seasonLabel, players) {
   const name = cleanName(clubLabel);
   const id = `${slug(name)}-${seasonLabel}`;
   const out = chosen.map((p, i) => {
-    const ovr = ratingFromSitelinks(p.sitelinks, league);
+    const age = p.dobYear ? midYear - p.dobYear : null;
+    const ovr = ratingFor(p.sitelinks, league, age);
     const { att, def } = deriveAttDef(p.bucket, ovr);
     return { id: `${id}-${slug(p.name)}-${i}`, name: p.name, position: p.bucket, nationality: cleanNat(p.nat), rating: { ovr, att, def }, sl: p.sitelinks };
   });
-  return { id, clubName: name, seasonLabel, era: Math.floor(startYear / 10) * 10, finalPosition: 0, league, players: out, source: "wikidata" };
+  return { id, clubName: name, seasonLabel, era, finalPosition: 0, league, players: out, source: "wikidata" };
 }
 
 async function labelsFor(qids) {
@@ -167,52 +168,70 @@ async function labelsFor(qids) {
 }
 
 async function main() {
-  // 1) participants for every league-season
+  // big-5 participants
   const seasonClubs = [];
-  for (const league of LEAGUES) {
+  for (const league of BIG5) {
     for (const y of YEARS) {
-      let clubs = null,
-        used = null;
+      let clubs = null, used = null;
       for (const label of labelCandidates(league, y)) {
         clubs = await participants(label, LEAGUE_QID[league]);
         if (clubs) { used = label; break; }
       }
       if (clubs) {
-        seasonClubs.push({ league, startYear: y, seasonLabel: seasonStr(y).replace("–", "-"), clubs });
+        seasonClubs.push({ league, y, seasonLabel: seasonStr(y).replace("–", "-"), clubs });
         console.log(`OK  ${used}: ${clubs.length}`);
-      } else {
-        console.log(`--  ${league} ${seasonStr(y)}: no usable participants`);
-      }
+      } else console.log(`--  ${league} ${seasonStr(y)}: none`);
     }
   }
 
-  const needed = [...new Set(seasonClubs.flatMap((s) => s.clubs))];
-  console.log(`\n${seasonClubs.length} league-seasons resolved; ${needed.length} distinct clubs to fetch\n`);
+  // J1 club set (P1923 empty -> use club's league + the few populated seasons)
+  const j1rows = await sparql(`SELECT DISTINCT ?club WHERE { { ?club wdt:P118 wd:${J1_QID} } UNION { ?s wdt:P3450 wd:${J1_QID} ; wdt:P1923 ?club } ?club wdt:P31/wdt:P279* wd:Q476028 . }`);
+  const j1Clubs = j1rows.map((r) => qid(r.club.value));
+  console.log(`\nJ1 clubs: ${j1Clubs.length}`);
 
-  // 2) club labels
+  const needed = [...new Set([...seasonClubs.flatMap((s) => s.clubs), ...j1Clubs])];
+  console.log(`${seasonClubs.length} big-5 league-seasons; ${needed.length} distinct clubs\n`);
+
   const labels = await labelsFor(needed);
-
-  // 3) memberships (cached) + 4) build, writing incrementally
   const byId = existsSync(OUT) ? new Map(JSON.parse(readFileSync(OUT, "utf8")).map((c) => [c.id, c])) : new Map();
   const memo = new Map();
+  const mem = async (cq) => {
+    if (!memo.has(cq)) memo.set(cq, processMemberships(await clubRows(cq)));
+    return memo.get(cq);
+  };
+
+  // big-5 build (split-year windows)
   let done = 0;
   for (const sc of seasonClubs) {
     for (const cq of sc.clubs) {
       try {
-        if (!memo.has(cq)) memo.set(cq, processMemberships(await clubRows(cq)));
-        const cs = buildClubSeason(labels.get(cq) || cq, sc.league, sc.startYear, sc.seasonLabel, memo.get(cq));
+        const cs = buildClubSeason(labels.get(cq) || cq, sc.league, sc.seasonLabel, Math.floor(sc.y / 10) * 10, `${sc.y}-07-01`, `${sc.y + 1}-06-30`, sc.y, await mem(cq));
         if (cs) byId.set(cs.id, cs);
       } catch (e) {
-        console.log(`\n  err club ${cq}: ${e.message}`);
+        console.log(`\n  err ${cq}: ${e.message}`);
       }
     }
-    done++;
-    if (done % 5 === 0 || done === seasonClubs.length) {
-      writeFileSync(OUT, JSON.stringify([...byId.values()], null, 0));
-      process.stdout.write(`\r  built ${byId.size} club-seasons (${done}/${seasonClubs.length} league-seasons)`);
-    }
+    if (++done % 5 === 0) { writeFileSync(OUT, JSON.stringify([...byId.values()], null, 0)); process.stdout.write(`\r  big-5: ${byId.size} club-seasons (${done}/${seasonClubs.length})`); }
   }
-  console.log(`\n\nDONE: ${byId.size} total club-seasons written to ${OUT}`);
+
+  // J1 build (per-club calendar-year)
+  let j = 0;
+  for (const cq of j1Clubs) {
+    try {
+      const players = await mem(cq);
+      for (let y = 1993; y <= 2025; y++) {
+        const cs = buildClubSeason(labels.get(cq) || cq, "J1 League", String(y), Math.floor(y / 10) * 10, `${y}-01-01`, `${y}-12-31`, y, players);
+        if (cs) byId.set(cs.id, cs);
+      }
+    } catch (e) {
+      console.log(`\n  err J1 ${cq}: ${e.message}`);
+    }
+    if (++j % 5 === 0) { writeFileSync(OUT, JSON.stringify([...byId.values()], null, 0)); process.stdout.write(`\r  +J1: ${byId.size} club-seasons (${j}/${j1Clubs.length})`); }
+  }
+
+  writeFileSync(OUT, JSON.stringify([...byId.values()], null, 0));
+  const j1n = [...byId.values()].filter((c) => c.league === "J1 League").length;
+  console.log(`\n\nDONE: ${byId.size} club-seasons (${j1n} J1) -> ${OUT}`);
 }
 
 main().catch((e) => {

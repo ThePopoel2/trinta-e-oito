@@ -23,6 +23,23 @@ export function ratingFromSitelinks(sitelinks, league) {
   return clamp(base + (LEAGUE_ADJ[league] ?? 0), 48, 93);
 }
 
+/** Age-at-season adjustment: peak 24-30, penalise the young and the old.
+ * This is the open-data "form" proxy (per-season appearances are not available),
+ * and it fixes career-fame artefacts like a 16-year-old Messi rated in the 90s. */
+export function ageAdj(age) {
+  if (age == null || Number.isNaN(age)) return 0;
+  if (age >= 24 && age <= 30) return 0;
+  if (age < 24) return Math.max(-12, (age - 24) * 2); // 23:-2 20:-8 18:-12
+  return Math.max(-12, (30 - age) * 1.5); // 31:-1.5 34:-6 37:-10.5
+}
+
+/** Full rating: fame (sitelinks) + league strength + age-at-season. */
+export function ratingFor(sitelinks, league, age) {
+  const s = Math.max(1, sitelinks || 0);
+  const base = 48 + 5.5 * Math.log2(s) + (LEAGUE_ADJ[league] ?? 0);
+  return clamp(base + ageAdj(age), 48, 93);
+}
+
 export function deriveAttDef(pos, ovr) {
   const c = (v) => clamp(v, 5, 99);
   switch (pos) {

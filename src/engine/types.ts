@@ -105,7 +105,9 @@ export interface SimParams {
 export const DEFAULT_PARAMS: SimParams = {
   base: Math.log(1.35),
   gammaHome: 0.27,
-  k: 0.6,
+  // Strength spread, Monte-Carlo-calibrated against the full ~4k-team bank so an
+  // elite drafted XI reaches PERFECT ~0.5-1% (rare) and Invincible ~15%.
+  k: 1.75,
   rho: -0.06,
   maxGoals: 9,
 };
