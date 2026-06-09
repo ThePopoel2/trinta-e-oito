@@ -15,7 +15,7 @@ import {
   simulateSeason,
   createRng,
 } from "@/engine";
-import { CLUB_SEASONS, OPPONENT_BANK } from "@/data/seed";
+import { REAL_CLUB_SEASONS as CLUB_SEASONS, REAL_OPPONENT_BANK as OPPONENT_BANK } from "@/data/realClubs";
 
 interface DraftStore {
   draft: DraftState;

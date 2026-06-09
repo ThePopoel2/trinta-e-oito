@@ -1,0 +1,55 @@
+import { describe, it, expect } from "vitest";
+import { REAL_CLUB_SEASONS, REAL_OPPONENT_BANK } from "./realClubs";
+import { FORMATION_433, newDraft, eligiblePlayers } from "@/engine";
+
+describe("real club-seasons", () => {
+  it("has at least 20 club-seasons (enough for a 20-team league)", () => {
+    expect(REAL_CLUB_SEASONS.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it("every club-season can field a full 4-3-3", () => {
+    const state = newDraft(FORMATION_433);
+    for (const cs of REAL_CLUB_SEASONS) {
+      const byCat = (c: string) => cs.players.filter((p) => p.position === c).length;
+      expect(byCat("GK"), cs.id).toBeGreaterThanOrEqual(1);
+      expect(byCat("DEF"), cs.id).toBeGreaterThanOrEqual(4);
+      expect(byCat("MID"), cs.id).toBeGreaterThanOrEqual(3);
+      expect(byCat("FWD"), cs.id).toBeGreaterThanOrEqual(3);
+      expect(eligiblePlayers(cs, state).length, cs.id).toBeGreaterThanOrEqual(11);
+    }
+  });
+
+  it("all ratings are in valid ranges", () => {
+    for (const cs of REAL_CLUB_SEASONS) {
+      for (const p of cs.players) {
+        expect(p.rating.ovr, p.name).toBeGreaterThanOrEqual(40);
+        expect(p.rating.ovr, p.name).toBeLessThanOrEqual(99);
+        expect(p.rating.att).toBeGreaterThanOrEqual(5);
+        expect(p.rating.att).toBeLessThanOrEqual(99);
+        expect(p.rating.def).toBeGreaterThanOrEqual(5);
+        expect(p.rating.def).toBeLessThanOrEqual(99);
+      }
+    }
+  });
+
+  it("no duplicate player names within a club-season", () => {
+    for (const cs of REAL_CLUB_SEASONS) {
+      const names = cs.players.map((p) => p.name);
+      expect(new Set(names).size, cs.id).toBe(names.length);
+    }
+  });
+
+  it("contains real, recognizable players (real data is wired)", () => {
+    const allNames = REAL_CLUB_SEASONS.flatMap((cs) => cs.players.map((p) => p.name));
+    expect(allNames).toContain("Lionel Messi");
+    expect(allNames).toContain("Zinedine Zidane");
+    expect(allNames).toContain("Paolo Maldini");
+  });
+
+  it("opponent bank mirrors the club-seasons and has difficulty bands", () => {
+    expect(REAL_OPPONENT_BANK.length).toBe(REAL_CLUB_SEASONS.length);
+    for (const o of REAL_OPPONENT_BANK) {
+      expect(["weak", "mid", "strong", "titan"]).toContain(o.difficultyBand);
+    }
+  });
+});
