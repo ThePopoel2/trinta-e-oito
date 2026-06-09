@@ -46,6 +46,19 @@ describe("real club-seasons", () => {
     expect(allNames).toContain("Paolo Maldini");
   });
 
+  it("includes J-League club-seasons with a conservative rating ceiling", () => {
+    const j1 = REAL_CLUB_SEASONS.filter((cs) => cs.league === "J1 League");
+    expect(j1.length).toBeGreaterThanOrEqual(3);
+    // J1 is era-normalized below the big-5 peak: no J1 player rated above 84.
+    for (const cs of j1) for (const p of cs.players) expect(p.rating.ovr).toBeLessThanOrEqual(84);
+  });
+
+  it("covers all six leagues", () => {
+    const leagues = new Set(REAL_CLUB_SEASONS.map((cs) => cs.league));
+    for (const l of ["Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "J1 League"])
+      expect(leagues).toContain(l);
+  });
+
   it("opponent bank mirrors the club-seasons and has difficulty bands", () => {
     expect(REAL_OPPONENT_BANK.length).toBe(REAL_CLUB_SEASONS.length);
     for (const o of REAL_OPPONENT_BANK) {

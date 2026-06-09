@@ -15,12 +15,13 @@ export interface SeedPlayer {
 }
 
 export interface ClubSeason {
-  id: string; // e.g. "rotstern-1994"
-  clubName: string; // fictional
-  seasonLabel: string; // e.g. "1994"
-  era: number; // decade bucket, e.g. 1990
+  id: string; // e.g. "barcelona-2010-11"
+  clubName: string;
+  seasonLabel: string; // e.g. "2010-11"
+  era: number; // decade bucket, e.g. 2010
   finalPosition: number;
   players: SeedPlayer[];
+  league?: string; // e.g. "La Liga", "J1 League"
 }
 
 export interface FormationSlot {
