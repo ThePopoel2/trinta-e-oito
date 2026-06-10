@@ -84,11 +84,50 @@ function write(key: string, val: unknown): void {
   }
 }
 
+/** Fill fields that older saves predate (prestige etc.). Crash-proofs legacy data. */
+export function normalizeRun(r: Partial<RunRecord>): RunRecord {
+  return {
+    id: r.id ?? `legacy-${r.ts ?? Math.random().toString(36).slice(2)}`,
+    dateKey: r.dateKey ?? "",
+    mode: r.mode ?? "free",
+    formation: r.formation ?? "4-3-3",
+    tier: r.tier ?? "NONE",
+    won: r.won ?? 0,
+    drawn: r.drawn ?? 0,
+    lost: r.lost ?? 0,
+    points: r.points ?? 0,
+    xi: r.xi ?? [],
+    grid: r.grid ?? "",
+    prestige: r.prestige ?? 0,
+    squadStrength: r.squadStrength ?? 0,
+    seed: r.seed ?? "",
+    ts: r.ts ?? 0,
+  };
+}
+
+const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+
+export function normalizeStats(s: Partial<Stats>): Stats {
+  return {
+    runs: num(s.runs, 0),
+    perfect: num(s.perfect, 0),
+    invincible: num(s.invincible, 0),
+    champion: num(s.champion, 0),
+    // legacy saves could hold NaN here (undefined + prestige), not just undefined
+    totalPrestige: num(s.totalPrestige, 0),
+    bestPrestige: num(s.bestPrestige, 0),
+    dailyStreak: num(s.dailyStreak, 0),
+    longestDailyStreak: num(s.longestDailyStreak, 0),
+    lastDailyDate: s.lastDailyDate ?? null,
+    dailyByDate: s.dailyByDate ?? {},
+  };
+}
+
 export function getRuns(): RunRecord[] {
-  return read<RunRecord[]>(RUNS_KEY, []);
+  return read<Partial<RunRecord>[]>(RUNS_KEY, []).map(normalizeRun);
 }
 export function getStats(): Stats {
-  return read<Stats>(STATS_KEY, EMPTY_STATS);
+  return normalizeStats(read<Partial<Stats>>(STATS_KEY, EMPTY_STATS));
 }
 export function getDailyResult(dateKey: string): DailyOutcome | null {
   return getStats().dailyByDate[dateKey] ?? null;
@@ -162,7 +201,7 @@ export const EMPTY_CAREER: Career = {
 };
 
 export function getCareer(): Career {
-  return read<Career>(CAREER_KEY, EMPTY_CAREER);
+  return { ...EMPTY_CAREER, ...read<Partial<Career>>(CAREER_KEY, EMPTY_CAREER) };
 }
 export function saveCareer(c: Career): void {
   write(CAREER_KEY, c);

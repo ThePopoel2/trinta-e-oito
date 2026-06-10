@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applyRun, EMPTY_STATS, RunRecord } from "./storage";
+import { applyRun, normalizeRun, normalizeStats, EMPTY_STATS, RunRecord, Stats } from "./storage";
 
 function run(partial: Partial<RunRecord>): RunRecord {
   return {
@@ -21,6 +21,49 @@ function run(partial: Partial<RunRecord>): RunRecord {
     ...partial,
   };
 }
+
+describe("legacy data normalization", () => {
+  it("fills prestige/squadStrength/seed missing from pre-v1.1 runs", () => {
+    const legacy = {
+      id: "old",
+      dateKey: "2026-06-09",
+      mode: "daily",
+      formation: "4-3-3",
+      tier: "CHAMPION",
+      won: 28,
+      drawn: 6,
+      lost: 4,
+      points: 90,
+      xi: [],
+      grid: "W".repeat(38),
+      ts: 1,
+    } as unknown as Partial<RunRecord>;
+    const r = normalizeRun(legacy);
+    expect(r.prestige).toBe(0);
+    expect(r.squadStrength).toBe(0);
+    expect(r.seed).toBe("");
+    expect(r.points).toBe(90); // existing fields preserved
+    expect(() => r.prestige.toLocaleString()).not.toThrow();
+  });
+
+  it("fills totalPrestige/bestPrestige missing from pre-v1.1 stats", () => {
+    const legacy = { runs: 5, perfect: 1, invincible: 0, champion: 2, dailyStreak: 3 } as unknown as Partial<Stats>;
+    const s = normalizeStats(legacy);
+    expect(s.totalPrestige).toBe(0);
+    expect(s.bestPrestige).toBe(0);
+    expect(s.dailyByDate).toEqual({});
+    expect(s.runs).toBe(5);
+    expect(() => s.totalPrestige.toLocaleString()).not.toThrow();
+  });
+
+  it("sanitizes NaN persisted by pre-fix saves (undefined + prestige)", () => {
+    const corrupted = { runs: 7, totalPrestige: NaN, bestPrestige: NaN } as unknown as Partial<Stats>;
+    const s = normalizeStats(corrupted);
+    expect(s.totalPrestige).toBe(0);
+    expect(s.bestPrestige).toBe(0);
+    expect(s.runs).toBe(7);
+  });
+});
 
 describe("applyRun", () => {
   it("counts runs and tiers", () => {
