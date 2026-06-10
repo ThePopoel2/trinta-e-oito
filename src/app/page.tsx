@@ -56,20 +56,22 @@ export default function Home() {
       </div>
 
       <section className="flex flex-col items-center pt-20 pb-14 text-center sm:pt-28">
-        <p className="reveal text-xs uppercase tracking-[0.35em] text-grass">
-          Draft · Manage · Go unbeaten
+        <p className="reveal chip-skew bg-grass text-pitch-900">
+          <span>Draft · Manage · Go unbeaten</span>
         </p>
 
-        <h1 className="font-display text-[clamp(4.5rem,22vw,12rem)] font-bold leading-[0.82] tracking-tighter tnum">
-          <span className="reveal inline-block" style={{ animationDelay: "90ms" }}>
+        <h1 className="mt-6 font-display text-[clamp(4.5rem,22vw,12rem)] font-bold leading-[0.82] tracking-tighter tnum">
+          <span className="reveal inline-block" style={{ animationDelay: "120ms" }}>
             38
           </span>
-          <span className="reveal inline-block text-gold" style={{ animationDelay: "210ms" }}>
-            –
-          </span>
-          <span className="reveal inline-block" style={{ animationDelay: "330ms" }}>
+          <span
+            aria-hidden
+            className="draw-bar mx-[0.06em] inline-block h-[0.11em] w-[0.5em] rounded-[0.02em] bg-gold align-[0.31em]"
+          />
+          <span className="reveal inline-block" style={{ animationDelay: "320ms" }}>
             0
           </span>
+          <span className="sr-only">to</span>
         </h1>
 
         <p className="reveal mt-8 max-w-xl text-balance text-lg text-chalk-dim" style={{ animationDelay: "430ms" }}>

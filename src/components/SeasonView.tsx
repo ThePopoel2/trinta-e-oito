@@ -30,9 +30,28 @@ const TIER = {
 } as const;
 
 interface Live {
+  round: number;
   events: GoalEvent[];
   youSide: "home" | "away";
   oppName: string;
+}
+
+/** Eased count-up for the prestige reveal. */
+function useCountUp(target: number, ms = 900): number {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (target <= 0) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / ms);
+      setV(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return target > 0 ? v : 0;
 }
 
 export function SeasonView() {
@@ -43,6 +62,7 @@ export function SeasonView() {
 
   const [shown, setShown] = useState(() => run?.matchdays.length ?? 0);
   const [live, setLive] = useState<Live | null>(null);
+  const [intro, setIntro] = useState(false);
   const [clock, setClock] = useState(0);
   const [autoplay, setAutoplay] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -60,6 +80,8 @@ export function SeasonView() {
   const youId = run?.yourTeamId ?? "you";
   const done = shown >= total;
   const final = useMemo(() => (run && computed >= total ? finishRun(run) : null), [run, computed, total]);
+  const prestige = lastRun?.prestige ?? (final ? prestigeScore(final.tier, final.yourRow.points, squadStrength) : 0);
+  const prestigeShown = useCountUp(done ? prestige : 0);
 
   const animate = useCallback(
     (md: MatchdayResult) => {
@@ -70,7 +92,8 @@ export function SeasonView() {
       const opp = playersById.get(oppId) ?? [];
       const rng = createRng(`tl:${md.round}:${m.homeGoals}-${m.awayGoals}:${oppId}`);
       const events = buildTimeline(m.homeGoals, m.awayGoals, youHome ? yourPlayers : opp, youHome ? opp : yourPlayers, rng);
-      setLive({ events, youSide: youHome ? "home" : "away", oppName: run.nameById[oppId] ?? oppId });
+      setLive({ round: md.round, events, youSide: youHome ? "home" : "away", oppName: run.nameById[oppId] ?? oppId });
+      setIntro(true);
       setClock(0);
     },
     [run, youId, playersById, yourPlayers]
@@ -86,12 +109,19 @@ export function SeasonView() {
     if (md) animate(md);
   }, [run, computed, shown, playNext, animate]);
 
-  // clock 0 -> 90
+  // the VS intro card holds the kickoff for a beat
   useEffect(() => {
-    if (!live || clock >= 90) return;
+    if (!intro) return;
+    const t = setTimeout(() => setIntro(false), 1150);
+    return () => clearTimeout(t);
+  }, [intro]);
+
+  // clock 0 -> 90 (waits for the intro card)
+  useEffect(() => {
+    if (!live || intro || clock >= 90) return;
     const t = setTimeout(() => setClock((c) => Math.min(90, c + 1)), autoplay ? 24 : 48);
     return () => clearTimeout(t);
-  }, [live, clock, autoplay]);
+  }, [live, intro, clock, autoplay]);
 
   // commit a finished match (brief full-time pause)
   useEffect(() => {
@@ -131,7 +161,6 @@ export function SeasonView() {
   const pos = snap ? snap.standings.findIndex((s) => s.teamId === youId) + 1 : null;
   const perfectAlive = !yourRow || (yourRow.lost === 0 && yourRow.drawn === 0);
   const tier = final ? TIER[final.tier] : TIER.NONE;
-  const prestige = lastRun?.prestige ?? (final ? prestigeScore(final.tier, final.yourRow.points, squadStrength) : 0);
 
   function share() {
     if (!final) return;
@@ -170,13 +199,33 @@ export function SeasonView() {
     <div className="mx-auto max-w-2xl space-y-6 px-5 py-8">
       {/* HERO */}
       {live ? (
-        <LiveMatch oppName={live.oppName} youSide={live.youSide} events={live.events} clock={clock} />
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="chip-skew bg-grass text-pitch-900">
+              <span>MD {live.round}/38</span>
+            </span>
+            <span className="chip-skew bg-rust/90 text-chalk">
+              <span className="animate-pulse">● Live</span>
+            </span>
+            <span className="chip-skew bg-pitch-700 text-chalk-dim">
+              <span>{TACTIC_INFO[tactic].label}</span>
+            </span>
+          </div>
+          <LiveMatch
+            round={live.round}
+            oppName={live.oppName}
+            youSide={live.youSide}
+            events={live.events}
+            clock={clock}
+            intro={intro}
+          />
+        </div>
       ) : done && final ? (
         <div className="reveal relative overflow-hidden rounded-2xl border border-pitch-600/70 bg-pitch-850 p-7 text-center">
           <div className="text-[11px] uppercase tracking-[0.3em] text-chalk-dim">Full season</div>
           <div className="relative">
             {final.tier !== "NONE" && <div aria-hidden className={`bloom opacity-30 ${tier.cls}`} />}
-            <div className={`tier-pop relative mt-2 font-display text-5xl font-bold tracking-tight ${tier.cls}`}>
+            <div className={`title-card relative mt-2 font-display text-6xl font-bold tracking-tight ${tier.cls}`}>
               {tier.label}
             </div>
           </div>
@@ -190,7 +239,7 @@ export function SeasonView() {
             <span className="ml-3 text-chalk-dim">{final.yourRow.points} pts</span>
           </div>
           <div className="mt-4 border-t border-pitch-700/60 pt-4">
-            <div className="font-display text-2xl font-bold tnum text-gold">+{prestige.toLocaleString()}</div>
+            <div className="font-display text-3xl font-bold tnum text-gold">+{prestigeShown.toLocaleString()}</div>
             <div className="text-[11px] uppercase tracking-wider text-chalk-dim">
               prestige · squad strength {squadStrength}
               {squadStrength < 68 ? " · underdog bonus" : ""}
@@ -262,7 +311,10 @@ export function SeasonView() {
       <div className="flex flex-wrap items-center justify-center gap-2">
         {live ? (
           <button
-            onClick={() => setClock(90)}
+            onClick={() => {
+              setIntro(false);
+              setClock(90);
+            }}
             className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk hover:border-grass/50"
           >
             Skip to full time
