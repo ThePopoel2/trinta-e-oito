@@ -6,4 +6,5 @@ export * from "./season";
 export * from "./matchday";
 export * from "./timeline";
 export * from "./daily";
+export * from "./rarity";
 export * from "./draft";

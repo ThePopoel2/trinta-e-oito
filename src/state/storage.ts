@@ -23,6 +23,9 @@ export interface RunRecord {
   points: number;
   xi: XiSlot[];
   grid: string; // 38-char W/D/L string for the share grid + replay
+  prestige: number;
+  squadStrength: number;
+  seed: string; // run seed (for the provably-fair verifier)
   ts: number;
 }
 
@@ -39,6 +42,8 @@ export interface Stats {
   perfect: number;
   invincible: number;
   champion: number;
+  totalPrestige: number;
+  bestPrestige: number;
   dailyStreak: number;
   longestDailyStreak: number;
   lastDailyDate: string | null;
@@ -50,6 +55,8 @@ export const EMPTY_STATS: Stats = {
   perfect: 0,
   invincible: 0,
   champion: 0,
+  totalPrestige: 0,
+  bestPrestige: 0,
   dailyStreak: 0,
   longestDailyStreak: 0,
   lastDailyDate: null,
@@ -91,6 +98,8 @@ export function applyRun(prev: Stats, run: RunRecord): Stats {
   if (run.tier === "PERFECT") s.perfect += 1;
   else if (run.tier === "INVINCIBLE") s.invincible += 1;
   else if (run.tier === "CHAMPION") s.champion += 1;
+  s.totalPrestige += run.prestige;
+  s.bestPrestige = Math.max(s.bestPrestige, run.prestige);
 
   if (run.mode === "daily") {
     s.dailyByDate[run.dateKey] = {

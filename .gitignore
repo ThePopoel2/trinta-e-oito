@@ -42,3 +42,6 @@ next-env.d.ts
 
 # pipeline intermediate cache
 pipeline/.cache/
+
+# keep the cloud env template
+!.env.local.example

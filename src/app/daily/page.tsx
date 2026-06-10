@@ -6,6 +6,7 @@ import { useDraftStore } from "@/state/draftStore";
 import { getDailyResult, getStats, DailyOutcome, Stats } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
 import { GameFlow } from "@/components/GameFlow";
+import { CloudLeaderboard } from "@/components/CloudLeaderboard";
 
 const TIER_LABEL: Record<WinTier, string> = { PERFECT: "Perfect", INVINCIBLE: "Invincible", CHAMPION: "Champion", NONE: "No title" };
 const TIER_CLS: Record<WinTier, string> = { PERFECT: "text-gold", INVINCIBLE: "text-chalk", CHAMPION: "text-grass", NONE: "text-chalk-dim" };
@@ -49,6 +50,7 @@ export default function DailyPage() {
           <Link href="/draft" className="rounded-full bg-grass px-5 py-2.5 font-semibold text-pitch-900">Play free mode</Link>
           <Link href="/history" className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk">Your stats</Link>
         </div>
+        <CloudLeaderboard dateKey={today} />
       </div>
     );
   }
@@ -62,6 +64,7 @@ export default function DailyPage() {
         </div>
       </div>
       <GameFlow />
+      <CloudLeaderboard dateKey={today} />
     </div>
   );
 }

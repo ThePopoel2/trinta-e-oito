@@ -12,29 +12,33 @@ import { createRng } from "./rng";
 
 type Fixture = { homeId: string; awayId: string };
 
-/** Difficulty-weighted sample without replacement. Skews toward beatable sides
- * with a thin titan tail (see PRD D.4). */
+const avgStrength = (o: OpponentTeam) => (o.strength.att + o.strength.def) / 2;
+
+function take(pool: OpponentTeam[], n: number, rng: () => number): OpponentTeam[] {
+  const p = [...pool];
+  const out: OpponentTeam[] = [];
+  for (let i = 0; i < n && p.length > 0; i++) {
+    const idx = Math.floor(rng() * p.length);
+    out.push(p[idx]);
+    p.splice(idx, 1);
+  }
+  return out;
+}
+
+/** Guarantee a thin tail of strong "boss" sides (the legends sit here) plus mostly
+ * beatable fillers, so 38-0 needs you to survive real tests (see PRD D.4). */
 export function drawOpponents(
   bank: OpponentTeam[],
   rng: () => number,
   count = 19
 ): OpponentTeam[] {
-  const bandWeight: Record<string, number> = { weak: 4, mid: 5, strong: 2, titan: 1 };
-  const pool = [...bank];
-  const picked: OpponentTeam[] = [];
-  while (picked.length < count && pool.length > 0) {
-    const weights = pool.map((t) => bandWeight[t.difficultyBand] ?? 1);
-    const total = weights.reduce((a, b) => a + b, 0);
-    let r = rng() * total;
-    let idx = 0;
-    while (idx < weights.length - 1 && r >= weights[idx]) {
-      r -= weights[idx];
-      idx++;
-    }
-    picked.push(pool[idx]);
-    pool.splice(idx, 1);
-  }
-  return picked;
+  if (bank.length <= count) return [...bank].slice(0, count);
+  const sorted = [...bank].sort((a, b) => avgStrength(b) - avgStrength(a));
+  const bossPool = sorted.slice(0, Math.max(8, Math.ceil(bank.length * 0.03)));
+  const rest = sorted.slice(bossPool.length);
+  const bosses = take(bossPool, Math.min(4, count), rng);
+  const fillers = take(rest, count - bosses.length, rng);
+  return [...bosses, ...fillers];
 }
 
 /** Double round-robin fixtures involving `youId` (home once, away once per opp). */

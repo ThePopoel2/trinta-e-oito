@@ -1,7 +1,16 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { buildTimeline, createRng, GoalEvent, SeedPlayer } from "@/engine";
+import {
+  buildTimeline,
+  createRng,
+  GoalEvent,
+  SeedPlayer,
+  prestigeScore,
+  teamStrengthFromDraft,
+  simulateSeasonByMatchday,
+  DEFAULT_PARAMS,
+} from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { Tracker38, TrackerCell } from "./Tracker38";
 import { LeagueTable } from "./LeagueTable";
@@ -22,13 +31,19 @@ interface Live {
 }
 
 export function SeasonView() {
-  const { season, revealed, autoplay, draft, clubSeasons, mode, advance, playAll, toggleAutoplay, reset } = useDraftStore();
+  const { season, revealed, autoplay, draft, clubSeasons, mode, seed, opponentBank, advance, playAll, toggleAutoplay, reset } =
+    useDraftStore();
   const [live, setLive] = useState<Live | null>(null);
   const [clock, setClock] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [verified, setVerified] = useState<boolean | null>(null);
 
   const playersById = useMemo(() => new Map(clubSeasons.map((c) => [c.id, c.players])), [clubSeasons]);
   const yourPlayers = useMemo<SeedPlayer[]>(() => draft.picks.map((p) => p.player), [draft.picks]);
+  const squadStrength = useMemo(() => {
+    const s = teamStrengthFromDraft(draft.picks);
+    return Math.round((s.att + s.def) / 2);
+  }, [draft.picks]);
 
   const total = season?.matchdays.length ?? 0;
   const youId = season?.yourTeamId ?? "you";
@@ -103,6 +118,7 @@ export function SeasonView() {
   const pos = snap ? snap.standings.findIndex((s) => s.teamId === youId) + 1 : null;
   const perfectAlive = !yourRow || (yourRow.lost === 0 && yourRow.drawn === 0);
   const tier = TIER[season.tier];
+  const prestige = prestigeScore(season.tier, season.yourRow.points, squadStrength);
 
   function share() {
     const grid = season!.matchdays.map((md) => {
@@ -117,6 +133,17 @@ export function SeasonView() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     });
+  }
+
+  function verify() {
+    if (!season) return;
+    const re = simulateSeasonByMatchday(teamStrengthFromDraft(draft.picks), "you", "Your XI", opponentBank, seed, DEFAULT_PARAMS);
+    setVerified(
+      re.tier === season.tier &&
+        re.yourRow.won === season.yourRow.won &&
+        re.yourRow.drawn === season.yourRow.drawn &&
+        re.yourRow.lost === season.yourRow.lost
+    );
   }
 
   return (
@@ -136,6 +163,34 @@ export function SeasonView() {
             <span className="text-pitch-600"> · </span>
             <span className="text-rust">{season.yourRow.lost}</span>
             <span className="ml-3 text-chalk-dim">{season.yourRow.points} pts</span>
+          </div>
+          <div className="mt-4 border-t border-pitch-700/60 pt-4">
+            <div className="font-display text-2xl font-bold tnum text-gold">
+              +{prestige.toLocaleString()}
+            </div>
+            <div className="text-[11px] uppercase tracking-wider text-chalk-dim">
+              prestige · squad strength {squadStrength}
+              {squadStrength < 68 ? " · underdog bonus" : ""}
+            </div>
+          </div>
+          <div className="mt-4 border-t border-pitch-700/60 pt-3 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate font-mono text-[10px] text-chalk-dim/70">seed: {seed}</span>
+              <button
+                onClick={verify}
+                className="shrink-0 rounded-full border border-pitch-600 px-3 py-1 text-[11px] text-chalk-dim transition-colors hover:text-chalk"
+              >
+                {verified === null ? "Verify fairness" : verified ? "✓ Reproduced" : "✗ Mismatch"}
+              </button>
+            </div>
+            {verified !== null && (
+              <p className="mt-1.5 text-[10px] leading-relaxed text-chalk-dim/60">
+                {verified
+                  ? "Re-ran the simulation from this seed and got the identical result."
+                  : "Result did not reproduce (the database may have changed)."}
+                {mode === "daily" && " The daily seed is public, so anyone can reproduce it."}
+              </p>
+            )}
           </div>
         </div>
       ) : (

@@ -18,6 +18,7 @@ import {
   createRng,
   dailySeed,
   todayKey,
+  prestigeScore,
 } from "@/engine";
 import { CURATED_ONLY, loadClubData } from "@/data/clubs";
 import { saveRun, RunRecord, XiSlot } from "./storage";
@@ -36,6 +37,7 @@ interface DraftStore {
   current: ClubSeason | null;
   rollNonce: number;
   season: SeasonByMatchday | null;
+  seed: string;
   revealed: number;
   autoplay: boolean;
   resultSaved: boolean;
@@ -75,6 +77,7 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
   current: null,
   rollNonce: 0,
   season: null,
+  seed: "",
   revealed: 0,
   autoplay: false,
   resultSaved: false,
@@ -127,7 +130,7 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
     const strength = teamStrengthFromDraft(draft.picks);
     const seed = mode === "daily" && dailyDate ? dailySeed(dailyDate) : `run:${Date.now()}:${Math.random()}`;
     const season = simulateSeasonByMatchday(strength, "you", "Your XI", opponentBank, seed, DEFAULT_PARAMS);
-    set({ season, revealed: 0, autoplay: false, resultSaved: false });
+    set({ season, seed, revealed: 0, autoplay: false, resultSaved: false });
   },
 
   advance: () => {
@@ -149,8 +152,10 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
   toggleAutoplay: () => set((s) => ({ autoplay: !s.autoplay })),
 
   recordResult: () => {
-    const { season, draft, mode, dailyDate, formationName, clubSeasons, resultSaved } = get();
+    const { season, draft, mode, dailyDate, formationName, clubSeasons, resultSaved, seed } = get();
     if (!season || resultSaved) return;
+    const strength = teamStrengthFromDraft(draft.picks);
+    const squadStrength = Math.round((strength.att + strength.def) / 2);
     const youId = season.yourTeamId;
     const grid = season.matchdays
       .map((md) => {
@@ -177,6 +182,9 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
       points: r.points,
       xi,
       grid,
+      prestige: prestigeScore(season.tier, r.points, squadStrength),
+      squadStrength,
+      seed,
       ts: Date.now(),
     };
     saveRun(run);

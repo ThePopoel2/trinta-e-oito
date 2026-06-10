@@ -39,6 +39,15 @@ export default function HistoryPage() {
     <div className="mx-auto max-w-2xl px-5 py-8">
       <h1 className="font-display text-2xl font-bold">Your record</h1>
 
+      {stats.runs > 0 && (
+        <div className="mt-4 rounded-2xl border border-gold/30 bg-gold/5 p-5 text-center">
+          <div className="font-display text-4xl font-bold tnum text-gold">{stats.totalPrestige.toLocaleString()}</div>
+          <div className="text-[11px] uppercase tracking-wider text-chalk-dim">
+            total prestige · best run {stats.bestPrestige.toLocaleString()}
+          </div>
+        </div>
+      )}
+
       <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-6">
         <Stat value={stats.runs} label="seasons" />
         <Stat value={stats.perfect} label="perfect" tone="text-gold" />
@@ -85,6 +94,7 @@ export default function HistoryPage() {
                         <span className="font-display text-sm tnum text-chalk-dim">
                           {r.won}-{r.drawn}-{r.lost} · {r.points}pts
                         </span>
+                        <span className="font-display text-sm tnum text-gold">+{r.prestige.toLocaleString()}</span>
                       </div>
                       <div className="mt-1 truncate text-xs text-chalk-dim">
                         {r.formation} · {r.dateKey} · {top}

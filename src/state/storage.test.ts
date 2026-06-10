@@ -14,6 +14,9 @@ function run(partial: Partial<RunRecord>): RunRecord {
     points: 68,
     xi: [],
     grid: "",
+    prestige: 100,
+    squadStrength: 75,
+    seed: "seed",
     ts: 0,
     ...partial,
   };
