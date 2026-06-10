@@ -65,11 +65,8 @@ export default function AboutPage() {
         </p>
         <p>
           If you are (or represent) a listed player and want a correction, objection, or removal,
-          contact{" "}
-          <a className="text-grass underline-offset-2 hover:underline" href="mailto:ehmann.dennis1@gmail.com">
-            ehmann.dennis1@gmail.com
-          </a>{" "}
-          and we will respond to data-subject requests under Articles 16, 17 and 21 GDPR.
+          requests under Articles 16, 17 and 21 GDPR are honored. A dedicated contact address for
+          these requests will be published here.
         </p>
       </Section>
 
