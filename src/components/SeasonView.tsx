@@ -305,7 +305,11 @@ export function SeasonView() {
                 Hand over → Player 2
               </button>
             ) : mode === "career" ? (
-              <Link href="/career" className="rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-pitch-900">
+              <Link
+                href="/career"
+                onClick={reset} // close this season's session; career itself lives in storage
+                className="rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-pitch-900"
+              >
                 Career →
               </Link>
             ) : (

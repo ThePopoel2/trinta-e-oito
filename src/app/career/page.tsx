@@ -7,14 +7,13 @@ import { GameFlow } from "@/components/GameFlow";
 
 export default function CareerPage() {
   const mode = useDraftStore((s) => s.mode);
-  const run = useDraftStore((s) => s.run);
-  const draftPicks = useDraftStore((s) => s.draft.picks.length);
   const resultSaved = useDraftStore((s) => s.resultSaved);
   const { startCareerDraft, continueCareer } = useDraftStore();
   const [tick, setTick] = useState(0);
   const career = useClientValue(getCareer, EMPTY_CAREER, [resultSaved, tick]);
 
-  const inCareerSession = mode === "career" && (run !== null || draftPicks > 0);
+  // Any career-mode session (even a fresh, empty draft) renders the game flow.
+  const inCareerSession = mode === "career";
 
   return (
     <div>
