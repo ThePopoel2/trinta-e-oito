@@ -33,11 +33,15 @@ export function ageAdj(age) {
   return Math.max(-12, (30 - age) * 1.5); // 31:-1.5 34:-6 37:-10.5
 }
 
-/** Full rating: fame (sitelinks) + league strength + age-at-season. */
+/** Full rating: fame (sitelinks) + league strength + age-at-season.
+ * Stretched top end (extra slope past s=64) so recognizable players reach the
+ * high 80s / low 90s instead of compressing at 83; floor lifted so the median
+ * sits ~73. True icons are anchored separately (stars.mjs). */
 export function ratingFor(sitelinks, league, age) {
   const s = Math.max(1, sitelinks || 0);
-  const base = 48 + 5.5 * Math.log2(s) + (LEAGUE_ADJ[league] ?? 0);
-  return clamp(base + ageAdj(age), 48, 93);
+  const l2 = Math.log2(s);
+  const base = 50 + 5.5 * l2 + Math.max(0, l2 - 6) * 2.2 + (LEAGUE_ADJ[league] ?? 0);
+  return clamp(base + ageAdj(age), 50, 94);
 }
 
 export function deriveAttDef(pos, ovr) {

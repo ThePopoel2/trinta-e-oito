@@ -7,6 +7,9 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync } from "node:fs";
 import { sparql, qid } from "./lib/sparql.mjs";
 import { primaryPosition } from "./lib/positions.mjs";
 import { ratingFor, deriveAttDef } from "./lib/rating.mjs";
+import { STAR_PEAKS, starRating } from "./lib/stars.mjs";
+
+export const matchedStars = new Set();
 
 const OUT = "public/clubs.json";
 const CACHE = "pipeline/.cache";
@@ -150,9 +153,11 @@ function buildClubSeason(clubLabel, league, seasonLabel, era, winStart, winEnd, 
   const id = `${slug(name)}-${seasonLabel}`;
   const out = chosen.map((p, i) => {
     const age = p.dobYear ? midYear - p.dobYear : null;
-    const ovr = ratingFor(p.sitelinks, league, age);
+    const peak = STAR_PEAKS[p.name];
+    if (peak) matchedStars.add(p.name);
+    const ovr = peak ? starRating(peak, age, league) : ratingFor(p.sitelinks, league, age);
     const { att, def } = deriveAttDef(p.bucket, ovr);
-    return { id: `${id}-${slug(p.name)}-${i}`, name: p.name, position: p.bucket, nationality: cleanNat(p.nat), rating: { ovr, att, def }, sl: p.sitelinks };
+    return { id: `${id}-${slug(p.name)}-${i}`, name: p.name, position: p.bucket, nationality: cleanNat(p.nat), rating: { ovr, att, def }, sl: p.sitelinks, a: age };
   });
   return { id, clubName: name, seasonLabel, era, finalPosition: 0, league, players: out, source: "wikidata" };
 }
@@ -232,6 +237,10 @@ async function main() {
   writeFileSync(OUT, JSON.stringify([...byId.values()], null, 0));
   const j1n = [...byId.values()].filter((c) => c.league === "J1 League").length;
   console.log(`\n\nDONE: ${byId.size} club-seasons (${j1n} J1) -> ${OUT}`);
+
+  const unmatched = Object.keys(STAR_PEAKS).filter((n) => !matchedStars.has(n));
+  console.log(`star anchors matched: ${matchedStars.size}/${Object.keys(STAR_PEAKS).length}`);
+  if (unmatched.length) console.log(`UNMATCHED anchors (check label spelling):\n  ${unmatched.join("\n  ")}`);
 }
 
 main().catch((e) => {
