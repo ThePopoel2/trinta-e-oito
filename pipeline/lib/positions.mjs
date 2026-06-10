@@ -40,3 +40,43 @@ export function primaryPosition(labels) {
   if (!any) return "MID";
   return ["FWD", "DEF", "MID"].sort((a, b) => tally[b] - tally[a])[0];
 }
+
+// Short role codes in display order, with the line(s) each can occupy.
+const ROLE_DEFS = [
+  ["GK", /goalkeeper|keeper/, ["GK"]],
+  ["CB", /centre-back|center-back|central defender|sweeper|libero/, ["DEF"]],
+  ["LB", /left-back|left back/, ["DEF"]],
+  ["RB", /right-back|right back/, ["DEF"]],
+  ["WB", /wing-back|wingback/, ["DEF", "MID"]],
+  ["FB", /full-back|fullback/, ["DEF"]],
+  ["CDM", /defensive midfield/, ["MID"]],
+  ["CAM", /attacking midfield|playmaker/, ["MID"]],
+  ["CM", /midfielder|wing half|centre half(?!.*back)|half-back|inside left|inside right/, ["MID"]],
+  ["LW", /left wing/, ["FWD", "MID"]],
+  ["RW", /right wing/, ["FWD", "MID"]],
+  ["W", /winger|wide midfield|outside (left|right|forward)/, ["FWD", "MID"]],
+  ["ST", /striker|centre-forward|center-forward|second striker|inside forward|forward/, ["FWD"]],
+];
+
+/**
+ * Full position profile from a player's career P413 labels:
+ * buckets = every line he can occupy (primary first), role = display codes ("ST/RW").
+ */
+export function rolesOf(labels) {
+  const primary = primaryPosition([...labels]);
+  const codes = [];
+  const buckets = new Set([primary]);
+  for (const [code, re, lines] of ROLE_DEFS) {
+    for (const lab of labels) {
+      if (re.test(lab.toLowerCase())) {
+        if (!codes.includes(code)) codes.push(code);
+        for (const l of lines) buckets.add(l);
+        break;
+      }
+    }
+  }
+  // GK never doubles as outfield (and vice versa) — keeps drafts sane
+  const ordered = [primary, ...[...buckets].filter((b) => b !== primary)];
+  const final = primary === "GK" ? ["GK"] : ordered.filter((b) => b !== "GK");
+  return { buckets: final, role: codes.slice(0, 3).join("/") || primary };
+}

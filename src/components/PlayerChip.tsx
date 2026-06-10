@@ -10,7 +10,7 @@ export function PlayerChip({ player, onClick }: { player: SeedPlayer; onClick?: 
       <span className="min-w-0">
         <span className="block truncate text-sm font-semibold text-chalk">{player.name}</span>
         <span className="block text-xs text-chalk-dim">
-          {player.position} · {player.nationality}
+          {player.role ?? player.position} · {player.nationality}
         </span>
       </span>
       <span

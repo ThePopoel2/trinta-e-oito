@@ -5,7 +5,9 @@
 
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from "node:fs";
 import { sparql, qid } from "./lib/sparql.mjs";
-import { primaryPosition } from "./lib/positions.mjs";
+import { primaryPosition, rolesOf } from "./lib/positions.mjs";
+
+const BUCKET_LETTER = { GK: "G", DEF: "D", MID: "M", FWD: "F" };
 import { ratingFor, deriveAttDef } from "./lib/rating.mjs";
 import { STAR_PEAKS, starRating } from "./lib/stars.mjs";
 
@@ -230,7 +232,18 @@ function buildClubSeason(clubLabel, league, seasonLabel, era, winStart, winEnd, 
     if (peak) matchedStars.add(p.name);
     const ovr = peak ? starRating(peak, age, league) : ratingFor(p.sitelinks, league, age);
     const { att, def } = deriveAttDef(p.bucket, ovr);
-    return { id: `${id}-${slug(p.name)}-${i}`, name: p.name, position: p.bucket, nationality: cleanNat(p.nat), rating: { ovr, att, def }, sl: p.sitelinks, a: age };
+    const prof = rolesOf([...p.pos]);
+    return {
+      id: `${id}-${slug(p.name)}-${i}`,
+      name: p.name,
+      position: p.bucket,
+      nationality: cleanNat(p.nat),
+      rating: { ovr, att, def },
+      sl: p.sitelinks,
+      a: age,
+      ps: prof.buckets.map((b) => BUCKET_LETTER[b]).join(""),
+      r: prof.role,
+    };
   });
   return { id, clubName: name, seasonLabel, era, finalPosition: 0, league, players: out, source: "wikidata" };
 }

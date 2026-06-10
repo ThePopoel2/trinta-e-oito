@@ -1,4 +1,4 @@
-import { ClubSeason, DraftState, Formation, FormationSlot, Position, SeedPlayer } from "./types";
+import { ClubSeason, DraftState, Formation, FormationSlot, Position, SeedPlayer, linesOf } from "./types";
 
 function buildFormation(name: string, counts: Record<Position, number>): Formation {
   const order: Position[] = ["GK", "DEF", "MID", "FWD"];
@@ -16,6 +16,8 @@ export const FORMATIONS: Formation[] = [
   buildFormation("3-5-2", { GK: 1, DEF: 3, MID: 5, FWD: 2 }),
   buildFormation("4-2-3-1", { GK: 1, DEF: 4, MID: 5, FWD: 1 }),
   buildFormation("5-3-2", { GK: 1, DEF: 5, MID: 3, FWD: 2 }),
+  buildFormation("3-4-3", { GK: 1, DEF: 3, MID: 4, FWD: 3 }),
+  buildFormation("5-4-1", { GK: 1, DEF: 5, MID: 4, FWD: 1 }),
 ];
 
 export const FORMATION_433: Formation = FORMATIONS[0];
@@ -41,7 +43,7 @@ export function eligiblePlayers(clubSeason: ClubSeason, state: DraftState): Seed
   const openCategories = new Set(openSlots(state).map((s) => s.category));
   const pickedPlayerIds = new Set(state.picks.map((p) => p.player.id));
   return clubSeason.players.filter(
-    (pl) => openCategories.has(pl.position) && !pickedPlayerIds.has(pl.id)
+    (pl) => !pickedPlayerIds.has(pl.id) && linesOf(pl).some((pos) => openCategories.has(pos))
   );
 }
 
@@ -53,8 +55,8 @@ export function assignPlayer(
 ): DraftState {
   const slot = state.formation.slots.find((s) => s.id === slotId);
   if (!slot) throw new Error(`Unknown slot ${slotId}`);
-  if (slot.category !== player.position)
-    throw new Error(`Player ${player.id} (${player.position}) cannot fill ${slot.category} slot`);
+  if (!linesOf(player).includes(slot.category))
+    throw new Error(`Player ${player.id} (${linesOf(player).join("/")}) cannot fill ${slot.category} slot`);
   if (state.picks.some((p) => p.slotId === slotId))
     throw new Error(`Slot ${slotId} already filled`);
   return {

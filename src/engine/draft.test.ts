@@ -59,6 +59,34 @@ describe("eligiblePlayers + assignPlayer", () => {
     expect(state.picks[0].era).toBe(1990);
   });
 
+  it("multi-position players fill any of their real lines, and only those", () => {
+    const poly: SeedPlayer = {
+      id: "poly",
+      name: "Poly",
+      position: "FWD",
+      positions: ["FWD", "MID"],
+      role: "ST/RW",
+      nationality: "AZ",
+      rating: { ovr: 88, att: 85, def: 40 },
+    };
+    const squad: ClubSeason = { ...cs, id: "cs-poly", players: [poly] };
+    let state = newDraft(FORMATION_433);
+
+    // eligible while MID is open even if we pretend FWD is gone
+    const fwdSlots = FORMATION_433.slots.filter((s) => s.category === "FWD");
+    for (const s of fwdSlots) state = assignPlayer(state, cs, p(`f-${s.id}`, "FWD"), s.id);
+    expect(eligiblePlayers(squad, state).map((e) => e.id)).toContain("poly");
+
+    // can be placed in a MID slot...
+    const midSlot = openSlots(state).find((s) => s.category === "MID")!;
+    const placed = assignPlayer(state, squad, poly, midSlot.id);
+    expect(placed.picks.some((x) => x.player.id === "poly" && x.slotId === midSlot.id)).toBe(true);
+
+    // ...but never in DEF
+    const defSlot = openSlots(state).find((s) => s.category === "DEF")!;
+    expect(() => assignPlayer(state, squad, poly, defSlot.id)).toThrow();
+  });
+
   it("isComplete is true only when all 11 slots are filled", () => {
     let state = newDraft(FORMATION_433);
     expect(isComplete(state)).toBe(false);

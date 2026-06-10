@@ -124,6 +124,7 @@ interface DraftStore {
   weeklyRule: WeeklyRule | null;
   lastNewStickers: number;
   budget: number | null;
+  formationConfirmed: boolean;
   formationName: string;
   draft: DraftState;
   current: ClubSeason | null;
@@ -150,6 +151,7 @@ interface DraftStore {
   startWeekly: (key: string, rule: WeeklyRule) => void;
   setBudget: (b: number | null) => void;
   setFormation: (name: string) => void;
+  confirmFormation: (v: boolean) => void;
   setTactic: (t: Tactic) => void;
   roll: () => void;
   pick: (player: SeedPlayer, slotId: string) => void;
@@ -201,6 +203,7 @@ const cleanSession = {
   weeklyRule: null as WeeklyRule | null,
   lastNewStickers: 0,
   budget: null as number | null,
+  formationConfirmed: false,
 };
 
 const avgStrength = (o: OpponentTeam) => (o.strength.att + o.strength.def) / 2;
@@ -244,6 +247,7 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
       formationName: c.formation,
       draft: { formation: formationByName(c.formation), picks, rollsUsed: 0, rerollsRemaining: 2 },
       ...cleanSession,
+      formationConfirmed: true, // career keeps last season's shape
     });
   },
 
@@ -488,6 +492,11 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
   setFormation: (name) => {
     if (get().draft.picks.length > 0) return;
     set({ formationName: name, draft: freshDraft(name, get().draft.rerollsRemaining), current: null });
+  },
+
+  confirmFormation: (v) => {
+    if (!v && get().draft.picks.length > 0) return; // can't reopen once drafting started
+    set({ formationConfirmed: v });
   },
 
   setTactic: (t) => set({ tactic: t }),

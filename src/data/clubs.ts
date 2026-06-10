@@ -1,5 +1,18 @@
-import { aggregateStrength, ClubSeason, OpponentTeam, TeamStrength } from "@/engine";
+import { aggregateStrength, ClubSeason, OpponentTeam, Position, TeamStrength } from "@/engine";
 import { REAL_CLUB_SEASONS } from "./realClubs";
+
+const LETTER_POS: Record<string, Position> = { G: "GK", D: "DEF", M: "MID", F: "FWD" };
+
+/** Decode the pipeline's compact position profile (ps: "FM", r: "ST/RW"). */
+function decodePositions(clubSeasons: ClubSeason[]): ClubSeason[] {
+  for (const cs of clubSeasons) {
+    for (const p of cs.players as (ClubSeason["players"][number] & { ps?: string; r?: string })[]) {
+      if (p.ps) p.positions = [...p.ps].map((c) => LETTER_POS[c]).filter(Boolean);
+      if (p.r) p.role = p.r;
+    }
+  }
+  return clubSeasons;
+}
 
 // Dedupe key tolerant to club-name variants ("Inter Milan" vs "Internazionale").
 const ALIAS: Record<string, string> = { intermilan: "internazionale", fcbarcelona: "barcelona" };
@@ -47,7 +60,7 @@ export async function loadClubData(): Promise<ClubData> {
   let generated: ClubSeason[] = [];
   try {
     const res = await fetch("/clubs.json");
-    if (res.ok) generated = (await res.json()) as ClubSeason[];
+    if (res.ok) generated = decodePositions((await res.json()) as ClubSeason[]);
   } catch {
     /* asset missing / offline: fall back to curated only */
   }

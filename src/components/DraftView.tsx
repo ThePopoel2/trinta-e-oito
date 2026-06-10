@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import { eligiblePlayers, isComplete, openSlots, canAfford, remainingBudget, BUDGET_DEFAULT, Position } from "@/engine";
+import { eligiblePlayers, isComplete, openSlots, canAfford, remainingBudget, linesOf, BUDGET_DEFAULT, Position } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
+import { FormationPicker } from "./FormationPicker";
 import { getFounder } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
 import { playRoll } from "@/lib/sound";
 import { PitchBoard } from "./PitchBoard";
 import { Meters } from "./Meters";
-import { FormationSelector } from "./FormationSelector";
 import { PlayerChip } from "./PlayerChip";
 
 function Badge({ children }: { children: React.ReactNode }) {
@@ -38,7 +38,7 @@ function NeedsHint({ open }: { open: { category: Position }[] }) {
 }
 
 export function DraftView() {
-  const { formationName, draft, current, teamCount, dataLoaded, mode, budget, weeklyRule, initData, setBudget, setFormation, roll, pick, undoPick, reroll, simulate } =
+  const { formationName, draft, current, teamCount, dataLoaded, mode, budget, weeklyRule, formationConfirmed, initData, setBudget, confirmFormation, roll, pick, undoPick, reroll, simulate } =
     useDraftStore();
   const founder = useClientValue(() => Boolean(getFounder()), false);
   const budgetLeft = budget !== null ? remainingBudget(budget, draft.picks) : null;
@@ -49,6 +49,9 @@ export function DraftView() {
   const complete = isComplete(draft);
   // Seed-shared modes must draw from the full pool to be fair for everyone.
   const dailyLoading = (mode === "daily" || mode === "challenge" || mode === "duel") && !dataLoaded;
+
+  // Step 1: choose your shape before anything else
+  if (!formationConfirmed && draft.picks.length === 0) return <FormationPicker />;
 
   function doRoll() {
     if (rolling || dailyLoading) return;
@@ -85,7 +88,14 @@ export function DraftView() {
               </span>
             </span>
           </div>
-          <FormationSelector value={formationName} onChange={setFormation} locked={filled > 0} />
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-display font-semibold tnum text-chalk">{formationName}</span>
+            {filled === 0 && (
+              <button onClick={() => confirmFormation(false)} className="text-xs text-chalk-dim hover:text-chalk">
+                change formation
+              </button>
+            )}
+          </div>
 
           {mode === "free" && filled === 0 && (
             <div>
@@ -193,12 +203,14 @@ export function DraftView() {
                   </p>
                 )}
                 {eligible.map((p) => {
-                  const slot = open.find((s) => s.category === p.position);
-                  if (!slot) return null;
+                  // every line he really played that currently has an open slot
+                  const cats = [...new Set(linesOf(p))].filter((c) => open.some((s) => s.category === c));
+                  if (cats.length === 0) return null;
                   const overBudget =
                     budget !== null && !canAfford(budget, draft.picks, draft.formation.slots.length, p.rating.ovr);
                   const overRule = weeklyRule?.maxOvr !== undefined && p.rating.ovr > weeklyRule.maxOvr;
                   const affordable = !overBudget && !overRule;
+                  const slotFor = (c: Position) => open.find((s) => s.category === c)!;
                   return (
                     <div
                       key={p.id}
@@ -211,7 +223,26 @@ export function DraftView() {
                           : "Over budget for your remaining slots"
                       }
                     >
-                      <PlayerChip player={p} onClick={() => pick(p, slot.id)} />
+                      <PlayerChip
+                        player={p}
+                        onClick={cats.length === 1 ? () => pick(p, slotFor(cats[0]).id) : undefined}
+                      />
+                      {cats.length > 1 && (
+                        <div className="mt-1 flex gap-1.5 pl-1">
+                          <span className="self-center text-[10px] uppercase tracking-wider text-chalk-dim/60">
+                            deploy as
+                          </span>
+                          {cats.map((c) => (
+                            <button
+                              key={c}
+                              onClick={() => pick(p, slotFor(c).id)}
+                              className="rounded-full bg-pitch-700 px-2.5 py-1 text-[11px] font-semibold text-chalk transition-colors hover:bg-grass hover:text-pitch-900"
+                            >
+                              {c}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

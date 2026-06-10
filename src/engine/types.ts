@@ -8,10 +8,17 @@ export interface PlayerRating {
 
 export interface SeedPlayer {
   id: string;
-  name: string; // fictional
-  position: Position;
-  nationality: string; // fictional code, e.g. "AZ"
+  name: string;
+  position: Position; // primary line
+  positions?: Position[]; // every line he genuinely played (career, primary first)
+  role?: string; // display codes, e.g. "ST/RW"
+  nationality: string;
   rating: PlayerRating;
+}
+
+/** Every line a player can occupy. */
+export function linesOf(p: SeedPlayer): Position[] {
+  return p.positions && p.positions.length > 0 ? p.positions : [p.position];
 }
 
 export interface ClubSeason {
