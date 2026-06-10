@@ -1,0 +1,128 @@
+import { WinTier, yesterdayKey } from "@/engine";
+
+const RUNS_KEY = "t38.runs.v1";
+const STATS_KEY = "t38.stats.v1";
+
+export interface XiSlot {
+  name: string;
+  pos: string;
+  ovr: number;
+  club: string;
+  season: string;
+}
+
+export interface RunRecord {
+  id: string;
+  dateKey: string;
+  mode: "free" | "daily";
+  formation: string;
+  tier: WinTier;
+  won: number;
+  drawn: number;
+  lost: number;
+  points: number;
+  xi: XiSlot[];
+  grid: string; // 38-char W/D/L string for the share grid + replay
+  ts: number;
+}
+
+export interface DailyOutcome {
+  tier: WinTier;
+  won: number;
+  drawn: number;
+  lost: number;
+  points: number;
+}
+
+export interface Stats {
+  runs: number;
+  perfect: number;
+  invincible: number;
+  champion: number;
+  dailyStreak: number;
+  longestDailyStreak: number;
+  lastDailyDate: string | null;
+  dailyByDate: Record<string, DailyOutcome>;
+}
+
+export const EMPTY_STATS: Stats = {
+  runs: 0,
+  perfect: 0,
+  invincible: 0,
+  champion: 0,
+  dailyStreak: 0,
+  longestDailyStreak: 0,
+  lastDailyDate: null,
+  dailyByDate: {},
+};
+
+function read<T>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const v = localStorage.getItem(key);
+    return v ? (JSON.parse(v) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function write(key: string, val: unknown): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+  } catch {
+    /* quota / private mode: ignore */
+  }
+}
+
+export function getRuns(): RunRecord[] {
+  return read<RunRecord[]>(RUNS_KEY, []);
+}
+export function getStats(): Stats {
+  return read<Stats>(STATS_KEY, EMPTY_STATS);
+}
+export function getDailyResult(dateKey: string): DailyOutcome | null {
+  return getStats().dailyByDate[dateKey] ?? null;
+}
+
+/** Pure stats transition (unit-tested): fold a finished run into prior stats. */
+export function applyRun(prev: Stats, run: RunRecord): Stats {
+  const s: Stats = { ...prev, dailyByDate: { ...prev.dailyByDate } };
+  s.runs += 1;
+  if (run.tier === "PERFECT") s.perfect += 1;
+  else if (run.tier === "INVINCIBLE") s.invincible += 1;
+  else if (run.tier === "CHAMPION") s.champion += 1;
+
+  if (run.mode === "daily") {
+    s.dailyByDate[run.dateKey] = {
+      tier: run.tier,
+      won: run.won,
+      drawn: run.drawn,
+      lost: run.lost,
+      points: run.points,
+    };
+    if (s.lastDailyDate === run.dateKey) {
+      // already recorded today (lock should prevent this) — leave streak untouched
+    } else if (s.lastDailyDate && yesterdayKey(run.dateKey) === s.lastDailyDate) {
+      s.dailyStreak += 1;
+    } else {
+      s.dailyStreak = 1;
+    }
+    s.lastDailyDate = run.dateKey;
+    s.longestDailyStreak = Math.max(s.longestDailyStreak, s.dailyStreak);
+  }
+  return s;
+}
+
+export function saveRun(run: RunRecord): Stats {
+  const runs = getRuns();
+  runs.unshift(run);
+  write(RUNS_KEY, runs.slice(0, 200));
+  const stats = applyRun(getStats(), run);
+  write(STATS_KEY, stats);
+  return stats;
+}
+
+export function clearAll(): void {
+  write(RUNS_KEY, []);
+  write(STATS_KEY, EMPTY_STATS);
+}

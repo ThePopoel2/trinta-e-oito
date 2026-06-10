@@ -21,9 +21,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Link href="/" className="font-display text-lg font-bold tracking-tight tnum">
               38<span className="text-gold">·</span>0
             </Link>
-            <span className="text-[11px] uppercase tracking-[0.2em] text-chalk-dim">
-              The unbeaten season
-            </span>
+            <nav className="flex items-center gap-5 text-sm">
+              <Link href="/daily" className="font-medium text-gold transition-colors hover:text-gold/80">
+                Daily
+              </Link>
+              <Link href="/draft" className="text-chalk-dim transition-colors hover:text-chalk">
+                Play
+              </Link>
+              <Link href="/history" className="text-chalk-dim transition-colors hover:text-chalk">
+                Stats
+              </Link>
+            </nav>
           </div>
         </header>
 

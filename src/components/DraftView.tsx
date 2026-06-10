@@ -35,12 +35,14 @@ function NeedsHint({ open }: { open: { category: Position }[] }) {
 }
 
 export function DraftView() {
-  const { formationName, draft, current, teamCount, initData, setFormation, roll, pick, reroll, simulate } =
+  const { formationName, draft, current, teamCount, dataLoaded, mode, initData, setFormation, roll, pick, reroll, simulate } =
     useDraftStore();
   useEffect(() => {
     initData();
   }, [initData]);
   const complete = isComplete(draft);
+  // The daily challenge must draw from the full pool to be fair for everyone.
+  const dailyLoading = mode === "daily" && !dataLoaded;
   const open = openSlots(draft);
   const eligible = current ? eligiblePlayers(current, draft) : [];
   const filled = draft.picks.length;
@@ -80,13 +82,16 @@ export function DraftView() {
               </p>
               <button
                 onClick={roll}
-                className="grid h-24 w-24 place-items-center rounded-2xl bg-grass text-4xl text-pitch-900 transition-transform duration-300 hover:scale-105 active:scale-95"
+                disabled={dailyLoading}
+                className="grid h-24 w-24 place-items-center rounded-2xl bg-grass text-4xl text-pitch-900 transition-transform duration-300 hover:scale-105 active:scale-95 disabled:opacity-40"
                 aria-label="Roll the dice"
               >
                 🎲
               </button>
               <span className="font-display text-sm tnum text-chalk-dim">
-                Roll #{draft.rollsUsed + 1} · {teamCount.toLocaleString()} club-seasons
+                {dailyLoading
+                  ? "Loading the full database…"
+                  : `Roll #${draft.rollsUsed + 1} · ${teamCount.toLocaleString()} club-seasons`}
               </span>
             </div>
           )}

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { buildTimeline, createRng, GoalEvent, SeedPlayer } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { Tracker38, TrackerCell } from "./Tracker38";
@@ -21,7 +22,7 @@ interface Live {
 }
 
 export function SeasonView() {
-  const { season, revealed, autoplay, draft, clubSeasons, advance, playAll, toggleAutoplay, reset } = useDraftStore();
+  const { season, revealed, autoplay, draft, clubSeasons, mode, advance, playAll, toggleAutoplay, reset } = useDraftStore();
   const [live, setLive] = useState<Live | null>(null);
   const [clock, setClock] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -202,12 +203,21 @@ export function SeasonView() {
             >
               {copied ? "Copied ✓" : "Share result"}
             </button>
-            <button
-              onClick={reset}
-              className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk hover:border-grass/50"
-            >
-              New draft
-            </button>
+            {mode === "daily" ? (
+              <Link
+                href="/history"
+                className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk hover:border-grass/50"
+              >
+                Your stats →
+              </Link>
+            ) : (
+              <button
+                onClick={reset}
+                className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk hover:border-grass/50"
+              >
+                New draft
+              </button>
+            )}
           </>
         )}
       </div>

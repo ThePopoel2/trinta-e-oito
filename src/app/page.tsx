@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HomeStats } from "@/components/HomeStats";
 
 export default function Home() {
   return (
@@ -17,14 +18,24 @@ export default function Home() {
           Thirty-eight wins. Zero losses. Zero draws. One slip and perfection is gone for good.
         </p>
 
-        <Link
-          href="/draft"
-          className="mt-10 rounded-full bg-grass px-8 py-3.5 text-base font-semibold text-pitch-900 transition-transform duration-300 hover:scale-[1.03]"
-        >
-          Start a draft
-        </Link>
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/daily"
+            className="rounded-full bg-gold px-8 py-3.5 text-base font-semibold text-pitch-900 transition-transform duration-300 hover:scale-[1.03]"
+          >
+            Today&apos;s challenge
+          </Link>
+          <Link
+            href="/draft"
+            className="rounded-full border border-pitch-600 bg-pitch-800 px-8 py-3.5 text-base font-semibold text-chalk transition-colors duration-300 hover:border-grass/60"
+          >
+            Free play
+          </Link>
+        </div>
 
-        <ol className="mt-16 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-display text-sm tracking-wide">
+        <HomeStats />
+
+        <ol className="mt-12 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-display text-sm tracking-wide">
           <li className="text-chalk-dim">Champion</li>
           <li className="text-pitch-600">→</li>
           <li className="text-chalk">Invincible</li>
