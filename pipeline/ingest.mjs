@@ -8,7 +8,7 @@ import { sparql, qid } from "./lib/sparql.mjs";
 import { primaryPosition, rolesOf } from "./lib/positions.mjs";
 
 const BUCKET_LETTER = { GK: "G", DEF: "D", MID: "M", FWD: "F" };
-import { ratingFor, deriveAttDef } from "./lib/rating.mjs";
+import { ratingFor, deriveAttDef, stintAdj } from "./lib/rating.mjs";
 import { STAR_PEAKS, starRating } from "./lib/stars.mjs";
 
 export const matchedStars = new Set();
@@ -156,10 +156,11 @@ async function participants(label, leagueQid) {
 
 function squadQuery(clubQid) {
   return `
-SELECT ?player ?playerLabel ?posLabel ?natLabel ?start ?end ?sitelinks ?dob WHERE {
+SELECT ?player ?playerLabel ?posLabel ?natLabel ?start ?end ?sitelinks ?dob ?apps ?goals WHERE {
   ?player p:P54 ?st . ?st ps:P54 wd:${clubQid} .
   ?player wikibase:sitelinks ?sitelinks .
   OPTIONAL { ?st pq:P580 ?start. } OPTIONAL { ?st pq:P582 ?end. }
+  OPTIONAL { ?st pq:P1350 ?apps. } OPTIONAL { ?st pq:P1351 ?goals. }
   OPTIONAL { ?player wdt:P413 ?pos. } OPTIONAL { ?player wdt:P27 ?nat. }
   OPTIONAL { ?player wdt:P569 ?dob. }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
@@ -187,6 +188,8 @@ async function clubRows(cq) {
   return rows;
 }
 
+const isDate = (v) => typeof v === "string" && /^\d{4}-/.test(v);
+
 function processMemberships(rows) {
   const players = new Map();
   for (const r of rows) {
@@ -196,22 +199,47 @@ function processMemberships(rows) {
     if (r.posLabel?.value) p.pos.add(r.posLabel.value);
     if (r.natLabel?.value && !p.nat) p.nat = r.natLabel.value;
     if (r.dob?.value && !p.dobYear) p.dobYear = Number(r.dob.value.slice(0, 4));
-    if (r.start?.value) {
+    if (isDate(r.start?.value)) {
       const start = r.start.value.slice(0, 10);
-      const end = r.end?.value ? r.end.value.slice(0, 10) : null;
+      const end = isDate(r.end?.value) ? r.end.value.slice(0, 10) : null;
       const key = `${start}|${end ?? ""}`;
-      if (!p.seen.has(key)) { p.seen.add(key); p.intervals.push({ start, end }); }
+      if (!p.seen.has(key)) {
+        p.seen.add(key);
+        p.intervals.push({
+          start,
+          end,
+          apps: r.apps?.value !== undefined ? Number(r.apps.value) : null,
+          goals: r.goals?.value !== undefined ? Number(r.goals.value) : null,
+        });
+      }
     }
   }
   return players;
 }
 
+const ivEnd = (iv) => iv.end ?? `${Number(iv.start.slice(0, 4)) + 20}${iv.start.slice(4)}`;
+
 function inSeason(intervals, winStart, winEnd) {
   for (const iv of intervals) {
-    const end = iv.end ?? `${Number(iv.start.slice(0, 4)) + 20}${iv.start.slice(4)}`;
-    if (iv.start <= winEnd && end >= winStart) return true;
+    if (iv.start <= winEnd && ivEnd(iv) >= winStart) return true;
   }
   return false;
+}
+
+/** The stint that covers this season window (largest overlap wins). */
+function stintFor(intervals, winStart, winEnd) {
+  let best = null;
+  let bestOverlap = -1;
+  for (const iv of intervals) {
+    const end = ivEnd(iv);
+    if (iv.start > winEnd || end < winStart) continue;
+    const overlap = Math.min(Date.parse(end), Date.parse(winEnd)) - Math.max(Date.parse(iv.start), Date.parse(winStart));
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      best = iv;
+    }
+  }
+  return best;
 }
 
 function buildClubSeason(clubLabel, league, seasonLabel, era, winStart, winEnd, midYear, players) {
@@ -230,7 +258,12 @@ function buildClubSeason(clubLabel, league, seasonLabel, era, winStart, winEnd, 
     const age = p.dobYear ? midYear - p.dobYear : null;
     const peak = STAR_PEAKS[p.name];
     if (peak) matchedStars.add(p.name);
-    const ovr = peak ? starRating(peak, age, league) : ratingFor(p.sitelinks, league, age);
+    const base = peak ? starRating(peak, age, league) : ratingFor(p.sitelinks, league, age);
+    // season-authenticity: his actual record at THIS club damps or earns the rating
+    const stint = stintFor(p.intervals, winStart, winEnd);
+    const adj = stintAdj(stint, p.bucket);
+    let ovr = Math.max(48, Math.min(99, base + adj));
+    if (peak) ovr = Math.max(peak - 22, Math.min(peak, ovr)); // anchored stars stay within a sane band
     const { att, def } = deriveAttDef(p.bucket, ovr);
     const prof = rolesOf([...p.pos]);
     return {

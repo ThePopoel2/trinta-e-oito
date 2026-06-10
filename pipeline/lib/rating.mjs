@@ -44,6 +44,48 @@ export function ratingFor(sitelinks, league, age) {
   return clamp(base + ageAdj(age), 50, 94);
 }
 
+/**
+ * Season-authenticity from the player's actual record AT THIS CLUB
+ * (Wikidata per-stint appearances/goals). A fringe stint craters the rating
+ * regardless of career fame; a prolific stint earns it.
+ * Returns 0 when the stint carries no data (graceful degradation).
+ */
+export function stintAdj(stint, pos) {
+  if (!stint || stint.apps === null || stint.apps === undefined) return 0;
+  const startY = Number(stint.start.slice(0, 4));
+  const endY = stint.end ? Number(stint.end.slice(0, 4)) : startY + 1;
+  const years = Math.min(20, Math.max(0.6, endY - startY || 1));
+  const apy = stint.apps / years;
+
+  let adj = 0;
+  if (apy < 8) adj -= 12;
+  else if (apy < 14) adj -= 8;
+  else if (apy < 20) adj -= 4;
+  else if (apy < 26) adj -= 1;
+  else if (apy >= 32) adj += 1;
+
+  // never established at the club at all
+  if (stint.apps < 15 && years <= 1.6) adj -= 4;
+
+  // scoring rate, only on a meaningful sample
+  if (stint.goals !== null && stint.goals !== undefined && stint.apps >= 15) {
+    const gpa = stint.goals / stint.apps;
+    if (pos === "FWD") {
+      if (gpa >= 0.6) adj += 5;
+      else if (gpa >= 0.45) adj += 3;
+      else if (gpa >= 0.3) adj += 1;
+      else if (gpa < 0.15) adj -= 3;
+    } else if (pos === "MID") {
+      if (gpa >= 0.35) adj += 4;
+      else if (gpa >= 0.2) adj += 2;
+      else if (gpa >= 0.12) adj += 1;
+    } else if (pos === "DEF" && gpa >= 0.1) {
+      adj += 1;
+    }
+  }
+  return adj;
+}
+
 export function deriveAttDef(pos, ovr) {
   const c = (v) => clamp(v, 5, 99);
   switch (pos) {
