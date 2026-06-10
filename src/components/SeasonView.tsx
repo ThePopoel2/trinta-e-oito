@@ -172,9 +172,14 @@ export function SeasonView() {
       {live ? (
         <LiveMatch oppName={live.oppName} youSide={live.youSide} events={live.events} clock={clock} />
       ) : done && final ? (
-        <div className="reveal rounded-2xl border border-pitch-600/70 bg-pitch-850 p-7 text-center">
+        <div className="reveal relative overflow-hidden rounded-2xl border border-pitch-600/70 bg-pitch-850 p-7 text-center">
           <div className="text-[11px] uppercase tracking-[0.3em] text-chalk-dim">Full season</div>
-          <div className={`mt-2 font-display text-5xl font-bold tracking-tight ${tier.cls}`}>{tier.label}</div>
+          <div className="relative">
+            {final.tier !== "NONE" && <div aria-hidden className={`bloom opacity-30 ${tier.cls}`} />}
+            <div className={`tier-pop relative mt-2 font-display text-5xl font-bold tracking-tight ${tier.cls}`}>
+              {tier.label}
+            </div>
+          </div>
           <div className="mt-2 text-sm text-chalk-dim">{tier.sub}</div>
           <div className="mt-4 font-display text-lg tnum">
             <span className="text-grass">{final.yourRow.won}</span>

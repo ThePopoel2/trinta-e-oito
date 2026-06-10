@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { eligiblePlayers, isComplete, openSlots, Position } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { PitchBoard } from "./PitchBoard";
@@ -40,9 +40,19 @@ export function DraftView() {
   useEffect(() => {
     initData();
   }, [initData]);
+  const [rolling, setRolling] = useState(false);
   const complete = isComplete(draft);
   // The daily challenge must draw from the full pool to be fair for everyone.
   const dailyLoading = mode === "daily" && !dataLoaded;
+
+  function doRoll() {
+    if (rolling || dailyLoading) return;
+    setRolling(true);
+    setTimeout(() => {
+      roll();
+      setRolling(false);
+    }, 620);
+  }
   const open = openSlots(draft);
   const eligible = current ? eligiblePlayers(current, draft) : [];
   const filled = draft.picks.length;
@@ -81,16 +91,20 @@ export function DraftView() {
                 your eleven is set.
               </p>
               <button
-                onClick={roll}
-                disabled={dailyLoading}
-                className="grid h-24 w-24 place-items-center rounded-2xl bg-grass text-4xl text-pitch-900 transition-transform duration-300 hover:scale-105 active:scale-95 disabled:opacity-40"
+                onClick={doRoll}
+                disabled={dailyLoading || rolling}
+                className={`grid h-24 w-24 place-items-center rounded-2xl bg-grass text-4xl text-pitch-900 transition-transform duration-300 hover:scale-105 active:scale-95 disabled:opacity-60 ${
+                  rolling ? "dice-rolling" : ""
+                }`}
                 aria-label="Roll the dice"
               >
                 🎲
               </button>
-              <span className="font-display text-sm tnum text-chalk-dim">
+              <span className="font-display text-sm tnum text-chalk-dim" aria-live="polite">
                 {dailyLoading
                   ? "Loading the full database…"
+                  : rolling
+                  ? "Rolling…"
                   : `Roll #${draft.rollsUsed + 1} · ${teamCount.toLocaleString()} club-seasons`}
               </span>
             </div>
@@ -103,7 +117,7 @@ export function DraftView() {
           )}
 
           {current && (
-            <div className="reveal space-y-4 rounded-2xl border border-pitch-600/70 bg-pitch-850 p-5">
+            <div className="pop space-y-4 rounded-2xl border border-pitch-600/70 bg-pitch-850 p-5">
               <div>
                 <div className="text-[11px] uppercase tracking-[0.2em] text-grass">You rolled</div>
                 <div className="font-display text-2xl font-bold leading-tight">{current.clubName}</div>

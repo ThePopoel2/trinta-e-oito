@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, Inter } from "next/font/google";
 import Link from "next/link";
+import { NavLinks } from "@/components/NavLinks";
 import "./globals.css";
 
 const display = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-space" });
@@ -21,23 +22,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Link href="/" className="font-display text-lg font-bold tracking-tight tnum">
               38<span className="text-gold">·</span>0
             </Link>
-            <nav className="flex items-center gap-4 text-sm sm:gap-5">
-              <Link href="/daily" className="font-medium text-gold transition-colors hover:text-gold/80">
-                Daily
-              </Link>
-              <Link href="/draft" className="text-chalk-dim transition-colors hover:text-chalk">
-                Play
-              </Link>
-              <Link href="/career" className="text-chalk-dim transition-colors hover:text-chalk">
-                Career
-              </Link>
-              <Link href="/duel" className="text-chalk-dim transition-colors hover:text-chalk">
-                Duel
-              </Link>
-              <Link href="/history" className="text-chalk-dim transition-colors hover:text-chalk">
-                Stats
-              </Link>
-            </nav>
+            <NavLinks />
           </div>
         </header>
 

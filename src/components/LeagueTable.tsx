@@ -20,9 +20,14 @@ export function LeagueTable({ standings, youId }: { standings: StandingRow[]; yo
           {standings.map((row, i) => {
             const you = row.teamId === youId;
             return (
-              <tr key={row.teamId} className={`border-t border-pitch-700/60 ${you ? "bg-grass/10" : ""}`}>
+              <tr
+                key={row.teamId}
+                className={`border-t border-pitch-700/60 transition-colors duration-200 ${
+                  you ? "bg-grass/10" : "hover:bg-pitch-800/60"
+                }`}
+              >
                 <td className={`py-1.5 pl-3 ${i === 0 ? "font-semibold text-gold" : "text-chalk-dim"}`}>
-                  {i + 1}
+                  {i === 0 ? "★ 1" : i + 1}
                 </td>
                 <td className={`py-1.5 pr-2 ${you ? "font-semibold text-chalk" : "text-chalk-dim"}`}>
                   <span className="truncate">{row.teamName}</span>

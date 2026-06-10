@@ -57,7 +57,7 @@ export default function CareerPage() {
               </h2>
               <p className="mt-2 text-sm text-chalk-dim">
                 Career prestige: <span className="font-display tnum text-gold">{career.prestige.toLocaleString()}</span>.
-                Three of your players have moved on — refill the gaps and go again.
+                Three of your players have moved on. Refill the gaps and go again.
               </p>
               <button
                 onClick={() => {

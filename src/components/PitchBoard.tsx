@@ -19,13 +19,18 @@ export function PitchBoard({ draft }: { draft: DraftState }) {
   const slots = positions(draft.formation);
 
   return (
-    <div className="relative mx-auto aspect-[3/4] w-full max-w-sm overflow-hidden rounded-2xl border border-pitch-600/70 bg-[linear-gradient(170deg,oklch(0.21_0.03_162),oklch(0.165_0.022_162))]">
+    <div className="relative mx-auto aspect-[3/4] w-full max-w-sm overflow-hidden rounded-2xl border border-pitch-600/70 bg-[linear-gradient(170deg,oklch(0.215_0.032_162),oklch(0.165_0.022_162))]">
+      {/* mowed stripes */}
+      <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(180deg,transparent_0,transparent_32px,oklch(0.6_0.1_162/0.05)_32px,oklch(0.6_0.1_162/0.05)_64px)]" />
       {/* pitch markings */}
       <div className="pointer-events-none absolute inset-3 rounded-lg border border-grass/15" />
       <div className="pointer-events-none absolute left-3 right-3 top-1/2 h-px -translate-y-1/2 bg-grass/15" />
       <div className="pointer-events-none absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-grass/15" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-grass/25" />
       <div className="pointer-events-none absolute left-1/2 top-3 h-14 w-32 -translate-x-1/2 rounded-b-md border border-t-0 border-grass/15" />
       <div className="pointer-events-none absolute bottom-3 left-1/2 h-14 w-32 -translate-x-1/2 rounded-t-md border border-b-0 border-grass/15" />
+      <div className="pointer-events-none absolute left-1/2 top-12 h-1 w-1 -translate-x-1/2 rounded-full bg-grass/25" />
+      <div className="pointer-events-none absolute bottom-12 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-grass/25" />
 
       {slots.map(({ slotId, category, x, y }) => {
         const pick = draft.picks.find((p) => p.slotId === slotId);
@@ -36,7 +41,7 @@ export function PitchBoard({ draft }: { draft: DraftState }) {
             style={{ left: `${x}%`, top: `${y}%` }}
           >
             {pick ? (
-              <div className="reveal w-full rounded-lg border border-grass/40 bg-pitch-800/95 px-1.5 py-1 shadow-sm">
+              <div className="pop w-full rounded-lg border border-grass/40 bg-pitch-800/95 px-1.5 py-1 shadow-[0_2px_12px_oklch(0.1_0.02_162/0.5)]">
                 <div className="flex items-center justify-center gap-1">
                   <span className="truncate text-[11px] font-semibold leading-tight text-chalk">
                     {pick.player.name.split(" ").slice(-1)[0]}
@@ -50,7 +55,7 @@ export function PitchBoard({ draft }: { draft: DraftState }) {
                 </div>
               </div>
             ) : (
-              <div className="grid h-9 w-9 place-items-center rounded-full border border-dashed border-grass/25 text-[9px] font-medium uppercase tracking-wide text-chalk-dim/60">
+              <div className="grid h-9 w-9 place-items-center rounded-full border border-dashed border-grass/25 text-[9px] font-medium uppercase tracking-wide text-chalk-dim/60 transition-colors duration-200">
                 {category}
               </div>
             )}
