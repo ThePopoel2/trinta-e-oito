@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { eligiblePlayers, isComplete, openSlots, Position } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
+import { getFounder } from "@/state/storage";
+import { useClientValue } from "@/state/useClientValue";
 import { PitchBoard } from "./PitchBoard";
 import { Meters } from "./Meters";
 import { FormationSelector } from "./FormationSelector";
@@ -35,8 +37,9 @@ function NeedsHint({ open }: { open: { category: Position }[] }) {
 }
 
 export function DraftView() {
-  const { formationName, draft, current, teamCount, dataLoaded, mode, initData, setFormation, roll, pick, reroll, simulate } =
+  const { formationName, draft, current, teamCount, dataLoaded, mode, initData, setFormation, roll, pick, undoPick, reroll, simulate } =
     useDraftStore();
+  const founder = useClientValue(() => Boolean(getFounder()), false);
   useEffect(() => {
     initData();
   }, [initData]);
@@ -63,9 +66,20 @@ export function DraftView() {
         <section className="space-y-5">
           <div className="flex items-baseline justify-between">
             <h2 className="font-display text-xl font-bold">Your XI</h2>
-            <span className="font-display text-lg tnum">
-              {filled}
-              <span className="text-pitch-600">/11</span>
+            <span className="flex items-baseline gap-3">
+              {founder && mode === "free" && filled > 0 && (
+                <button
+                  onClick={undoPick}
+                  className="text-xs text-chalk-dim transition-colors hover:text-chalk"
+                  title="Founders Pass: remove your last pick (free play only)"
+                >
+                  ↩ Undo
+                </button>
+              )}
+              <span className="font-display text-lg tnum">
+                {filled}
+                <span className="text-pitch-600">/11</span>
+              </span>
             </span>
           </div>
           <FormationSelector value={formationName} onChange={setFormation} locked={filled > 0} />
@@ -93,9 +107,9 @@ export function DraftView() {
               <button
                 onClick={doRoll}
                 disabled={dailyLoading || rolling}
-                className={`grid h-24 w-24 place-items-center rounded-2xl bg-grass text-4xl text-pitch-900 transition-transform duration-300 hover:scale-105 active:scale-95 disabled:opacity-60 ${
+                className={`grid h-24 w-24 place-items-center rounded-2xl text-4xl text-pitch-900 transition-transform duration-300 hover:scale-105 active:scale-95 disabled:opacity-60 ${
                   rolling ? "dice-rolling" : ""
-                }`}
+                } ${founder ? "bg-gold shadow-[0_0_28px_oklch(0.83_0.135_88/0.45)]" : "bg-grass"}`}
                 aria-label="Roll the dice"
               >
                 🎲

@@ -18,6 +18,42 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
+:root {
+  --glow: oklch(0.38 0.07 162 / 0.6);
+}
+
+/* ---- Founders Pass themes: override surface tokens, keep W/D/L semantics ---- */
+html[data-theme="away"] {
+  --color-pitch-900: oklch(0.15 0.02 255);
+  --color-pitch-850: oklch(0.172 0.022 255);
+  --color-pitch-800: oklch(0.195 0.024 255);
+  --color-pitch-700: oklch(0.24 0.027 256);
+  --color-pitch-600: oklch(0.31 0.025 257);
+  --color-chalk: oklch(0.96 0.006 245);
+  --color-chalk-dim: oklch(0.74 0.016 248);
+  --glow: oklch(0.36 0.06 255 / 0.55);
+}
+html[data-theme="classic"] {
+  --color-pitch-900: oklch(0.18 0.032 150);
+  --color-pitch-850: oklch(0.2 0.034 150);
+  --color-pitch-800: oklch(0.225 0.036 150);
+  --color-pitch-700: oklch(0.27 0.038 151);
+  --color-pitch-600: oklch(0.34 0.034 152);
+  --color-chalk: oklch(0.97 0.012 140);
+  --color-chalk-dim: oklch(0.78 0.026 145);
+  --glow: oklch(0.42 0.09 150 / 0.65);
+}
+html[data-theme="golden"] {
+  --color-pitch-900: oklch(0.155 0.016 80);
+  --color-pitch-850: oklch(0.177 0.018 80);
+  --color-pitch-800: oklch(0.2 0.02 80);
+  --color-pitch-700: oklch(0.245 0.024 82);
+  --color-pitch-600: oklch(0.315 0.024 84);
+  --color-chalk: oklch(0.96 0.01 90);
+  --color-chalk-dim: oklch(0.75 0.024 88);
+  --glow: oklch(0.38 0.06 85 / 0.55);
+}
+
 @layer base {
   html {
     color-scheme: dark;
@@ -27,7 +63,7 @@
     color: var(--color-chalk);
     font-family: var(--font-sans);
     /* floodlight glow + mowed-pitch banding */
-    background-image: radial-gradient(70% 45% at 50% -8%, oklch(0.38 0.07 162 / 0.6), transparent 70%),
+    background-image: radial-gradient(70% 45% at 50% -8%, var(--glow), transparent 70%),
       repeating-linear-gradient(
         180deg,
         transparent 0,

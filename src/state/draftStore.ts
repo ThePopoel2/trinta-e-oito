@@ -27,7 +27,7 @@ import {
   finishRun,
 } from "@/engine";
 import { CURATED_ONLY, loadClubData } from "@/data/clubs";
-import { saveRun, getCareer, saveCareer, Career, RunRecord, RunMode, XiSlot } from "./storage";
+import { saveRun, getCareer, saveCareer, getFounder, Career, RunRecord, RunMode, XiSlot } from "./storage";
 
 interface DuelResult {
   tier: WinTier;
@@ -69,6 +69,7 @@ interface DraftStore {
   setTactic: (t: Tactic) => void;
   roll: () => void;
   pick: (player: SeedPlayer, slotId: string) => void;
+  undoPick: () => void;
   reroll: () => void;
   simulate: () => void;
   playNext: () => MatchdayResult | null;
@@ -113,7 +114,9 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
     set({ clubSeasons: data.clubSeasons, opponentBank: data.opponentBank, dataLoaded: true, teamCount: data.clubSeasons.length });
   },
 
-  startFree: () => set({ mode: "free", dailyDate: null, duel: null, draft: freshDraft(get().formationName), ...cleanSession }),
+  // Founders get extra rerolls in free play only (daily/duel stay fair, career stays tense).
+  startFree: () =>
+    set({ mode: "free", dailyDate: null, duel: null, draft: freshDraft(get().formationName, getFounder() ? 6 : 3), ...cleanSession }),
 
   startDaily: (dateKey) =>
     set({ mode: "daily", dailyDate: dateKey ?? todayKey(), duel: null, draft: freshDraft(get().formationName), ...cleanSession }),
@@ -174,6 +177,12 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
     set({ draft: assignPlayer(draft, current, player, slotId), current: null });
   },
 
+  undoPick: () => {
+    const { draft, mode, run } = get();
+    if (mode !== "free" || run || draft.picks.length === 0 || !getFounder()) return;
+    set({ draft: { ...draft, picks: draft.picks.slice(0, -1) } });
+  },
+
   reroll: () => {
     const { draft, rollNonce, mode, dailyDate, duel, clubSeasons } = get();
     if (draft.rerollsRemaining <= 0) return;
@@ -219,7 +228,8 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
     recordResult(set, get);
   },
 
-  reset: () => set({ mode: "free", dailyDate: null, duel: null, draft: freshDraft(get().formationName), ...cleanSession }),
+  reset: () =>
+    set({ mode: "free", dailyDate: null, duel: null, draft: freshDraft(get().formationName, getFounder() ? 6 : 3), ...cleanSession }),
 }));
 
 type Set = (partial: Partial<DraftStore>) => void;

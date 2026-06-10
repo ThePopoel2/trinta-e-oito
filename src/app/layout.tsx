@@ -36,12 +36,28 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('t38.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}",
+          }}
+        />
         <header className="sticky top-0 z-20 border-b border-pitch-600/60 bg-pitch-900/80 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
             <Link href="/" className="font-display text-lg font-bold tracking-tight tnum">
               38<span className="text-gold">·</span>0
             </Link>
-            <NavLinks />
+            <div className="flex items-center gap-3.5 sm:gap-5">
+              <NavLinks />
+              <Link
+                href="/supporter"
+                aria-label="Founders Pass"
+                title="Founders Pass"
+                className="text-gold/70 transition-colors hover:text-gold"
+              >
+                ★
+              </Link>
+            </div>
           </div>
         </header>
 

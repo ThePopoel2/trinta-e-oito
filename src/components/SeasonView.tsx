@@ -18,6 +18,7 @@ import {
   DEFAULT_PARAMS,
 } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
+import { getFounder } from "@/state/storage";
 import { Tracker38, TrackerCell } from "./Tracker38";
 import { LeagueTable } from "./LeagueTable";
 import { LiveMatch } from "./LiveMatch";
@@ -171,7 +172,8 @@ export function SeasonView() {
       return w ? "🟩" : m.outcome === "draw" ? "🟨" : "🟥";
     });
     const r = final.yourRow;
-    const text = `38-0 — ${final.tier}\n${r.won}W ${r.drawn}D ${r.lost}L · ${r.points} pts · +${prestige} prestige\n${grid.slice(0, 19).join("")}\n${grid.slice(19).join("")}`;
+    const star = getFounder() ? "★ " : "";
+    const text = `${star}38-0: ${final.tier}\n${r.won}W ${r.drawn}D ${r.lost}L · ${r.points} pts · +${prestige} prestige\n${grid.slice(0, 19).join("")}\n${grid.slice(19).join("")}`;
     navigator.clipboard?.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);

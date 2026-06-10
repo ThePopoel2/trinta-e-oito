@@ -206,3 +206,29 @@ export function getCareer(): Career {
 export function saveCareer(c: Career): void {
   write(CAREER_KEY, c);
 }
+
+/** Founders Pass (cosmetics + free-mode comforts; never competitive). */
+const FOUNDER_KEY = "t38.founder.v1";
+const THEME_KEY = "t38.theme";
+export type ThemeName = "default" | "away" | "classic" | "golden";
+
+export function getFounder(): { key: string; since: number } | null {
+  return read<{ key: string; since: number } | null>(FOUNDER_KEY, null);
+}
+export function saveFounder(key: string): void {
+  write(FOUNDER_KEY, { key, since: Date.now() });
+}
+export function getTheme(): ThemeName {
+  if (typeof window === "undefined") return "default";
+  return (localStorage.getItem(THEME_KEY) as ThemeName) ?? "default";
+}
+export function setTheme(t: ThemeName): void {
+  if (typeof window === "undefined") return;
+  if (t === "default") {
+    localStorage.removeItem(THEME_KEY);
+    delete document.documentElement.dataset.theme;
+  } else {
+    localStorage.setItem(THEME_KEY, t);
+    document.documentElement.dataset.theme = t;
+  }
+}
