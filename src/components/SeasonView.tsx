@@ -21,6 +21,8 @@ import {
 import { useDraftStore } from "@/state/draftStore";
 import { getFounder, getClub } from "@/state/storage";
 import { encodeChallenge, ChallengePayload } from "@/lib/challenge";
+import { playFanfare } from "@/lib/sound";
+import { yourMatchTimeline } from "@/engine";
 import { Tracker38, TrackerCell } from "./Tracker38";
 import { LeagueTable } from "./LeagueTable";
 import { LiveMatch } from "./LiveMatch";
@@ -32,11 +34,16 @@ const TIER = {
   NONE: { label: "Season over", sub: "Not this time. Roll again.", cls: "text-chalk-dim" },
 } as const;
 
+interface OtherGoal {
+  minute: number;
+  text: string;
+}
 interface Live {
   round: number;
   events: GoalEvent[];
   youSide: "home" | "away";
   oppName: string;
+  others: OtherGoal[];
 }
 
 /** Eased count-up for the prestige reveal. */
@@ -59,7 +66,7 @@ function useCountUp(target: number, ms = 900): number {
 
 export function SeasonView() {
   const {
-    run, draft, clubSeasons, mode, duel, tactic, tacticLog, opponentBank, lastRun, budget, challengeGhost,
+    run, draft, clubSeasons, mode, duel, tactic, tacticLog, opponentBank, lastRun, budget, challengeGhost, lastNewStickers,
     setTactic, playNext, playRemaining, reset, nextDuelTurn,
   } = useDraftStore();
 
@@ -108,9 +115,30 @@ export function SeasonView() {
       const youHome = m.homeId === youId;
       const oppId = youHome ? m.awayId : m.homeId;
       const opp = playersById.get(oppId) ?? [];
-      const rng = createRng(`tl:${md.round}:${m.homeGoals}-${m.awayGoals}:${oppId}`);
-      const events = buildTimeline(m.homeGoals, m.awayGoals, youHome ? yourPlayers : opp, youHome ? opp : yourPlayers, rng);
-      setLive({ round: md.round, events, youSide: youHome ? "home" : "away", oppName: run.nameById[oppId] ?? oppId });
+      // canonical timeline: same seeds the Golden Boot tally replays later
+      const events = yourMatchTimeline(md.round, m, youId, yourPlayers, opp);
+
+      // around the grounds: synthesize goal moments for the other nine fixtures
+      const others: OtherGoal[] = [];
+      for (const om of md.matches) {
+        if (om.homeId === youId || om.awayId === youId) continue;
+        const hP = playersById.get(om.homeId) ?? [];
+        const aP = playersById.get(om.awayId) ?? [];
+        const evs = buildTimeline(om.homeGoals, om.awayGoals, hP, aP, createRng(`tlx:${md.round}:${om.homeId}:${om.awayId}`));
+        let h = 0;
+        let a = 0;
+        for (const e of evs) {
+          if (e.side === "home") h++;
+          else a++;
+          others.push({
+            minute: e.minute,
+            text: `${run.nameById[om.homeId]} ${h}-${a} ${run.nameById[om.awayId]} · ${e.scorer} ${e.minute}'`,
+          });
+        }
+      }
+      others.sort((x, y) => x.minute - y.minute);
+
+      setLive({ round: md.round, events, youSide: youHome ? "home" : "away", oppName: run.nameById[oppId] ?? oppId, others });
       setIntro(true);
       setClock(0);
     },
@@ -126,6 +154,12 @@ export function SeasonView() {
     const md = playNext();
     if (md) animate(md);
   }, [run, computed, shown, playNext, animate]);
+
+  // trophy fanfare when the season ends with silverware
+  useEffect(() => {
+    if (done && final && final.tier !== "NONE") playFanfare();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
 
   // the VS intro card holds the kickoff for a beat
   useEffect(() => {
@@ -261,6 +295,14 @@ export function SeasonView() {
             intro={intro}
             youName={run.yourName}
           />
+          {(() => {
+            const ev = live.others.filter((o) => o.minute <= clock).pop();
+            return ev ? (
+              <div key={ev.text} className="reveal truncate rounded-lg border border-pitch-600/50 bg-pitch-850 px-3 py-1.5 text-xs text-chalk-dim">
+                <span className="font-semibold text-grass">⚽ Around the grounds</span> · {ev.text}
+              </div>
+            ) : null;
+          })()}
         </div>
       ) : done && final ? (
         <div className="reveal relative overflow-hidden rounded-2xl border border-pitch-600/70 bg-pitch-850 p-7 text-center">
@@ -287,6 +329,25 @@ export function SeasonView() {
               {squadStrength < 68 ? " · underdog bonus" : ""}
             </div>
           </div>
+          {lastRun?.boots && lastRun.boots.length > 0 && (
+            <div className="mt-4 border-t border-pitch-700/60 pt-3">
+              <div className="text-[11px] uppercase tracking-wider text-chalk-dim">Golden Boot</div>
+              <div className="mt-1.5 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+                {lastRun.boots.slice(0, 3).map(([name, goals], i) => (
+                  <span key={name} className={i === 0 ? "font-semibold text-gold" : "text-chalk-dim"}>
+                    ⚽ {name} <span className="font-display tnum">{goals}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {lastNewStickers > 0 && (
+            <p className="mt-3 text-xs text-chalk-dim">
+              <Link href="/album" className="text-grass underline-offset-2 hover:underline">
+                +{lastNewStickers} new sticker{lastNewStickers === 1 ? "" : "s"} in your album →
+              </Link>
+            </p>
+          )}
           {(final.tier === "PERFECT" || final.tier === "INVINCIBLE") && process.env.NEXT_PUBLIC_TIP_URL && (
             <p className="mt-3 text-xs text-chalk-dim/70">
               Enjoyed this? 38-0 is one person and no ads.{" "}

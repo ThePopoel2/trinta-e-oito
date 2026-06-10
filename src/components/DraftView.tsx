@@ -4,6 +4,7 @@ import { eligiblePlayers, isComplete, openSlots, canAfford, remainingBudget, BUD
 import { useDraftStore } from "@/state/draftStore";
 import { getFounder } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
+import { playRoll } from "@/lib/sound";
 import { PitchBoard } from "./PitchBoard";
 import { Meters } from "./Meters";
 import { FormationSelector } from "./FormationSelector";
@@ -37,7 +38,7 @@ function NeedsHint({ open }: { open: { category: Position }[] }) {
 }
 
 export function DraftView() {
-  const { formationName, draft, current, teamCount, dataLoaded, mode, budget, initData, setBudget, setFormation, roll, pick, undoPick, reroll, simulate } =
+  const { formationName, draft, current, teamCount, dataLoaded, mode, budget, weeklyRule, initData, setBudget, setFormation, roll, pick, undoPick, reroll, simulate } =
     useDraftStore();
   const founder = useClientValue(() => Boolean(getFounder()), false);
   const budgetLeft = budget !== null ? remainingBudget(budget, draft.picks) : null;
@@ -51,6 +52,7 @@ export function DraftView() {
 
   function doRoll() {
     if (rolling || dailyLoading) return;
+    playRoll();
     setRolling(true);
     setTimeout(() => {
       roll();
@@ -129,7 +131,7 @@ export function DraftView() {
               onClick={simulate}
               className="w-full rounded-full bg-gold px-6 py-3.5 font-display text-base font-bold text-pitch-900 transition-transform duration-300 hover:scale-[1.02]"
             >
-              {mode === "gauntlet" ? "Enter the gauntlet →" : "Play the season →"}
+              {mode === "gauntlet" ? "Enter the gauntlet →" : mode === "cup" ? "Start the campaign →" : "Play the season →"}
             </button>
           ) : (
             <NeedsHint open={open} />
@@ -193,13 +195,21 @@ export function DraftView() {
                 {eligible.map((p) => {
                   const slot = open.find((s) => s.category === p.position);
                   if (!slot) return null;
-                  const affordable =
-                    budget === null || canAfford(budget, draft.picks, draft.formation.slots.length, p.rating.ovr);
+                  const overBudget =
+                    budget !== null && !canAfford(budget, draft.picks, draft.formation.slots.length, p.rating.ovr);
+                  const overRule = weeklyRule?.maxOvr !== undefined && p.rating.ovr > weeklyRule.maxOvr;
+                  const affordable = !overBudget && !overRule;
                   return (
                     <div
                       key={p.id}
                       className={affordable ? "" : "pointer-events-none opacity-35"}
-                      title={affordable ? undefined : "Over budget for your remaining slots"}
+                      title={
+                        affordable
+                          ? undefined
+                          : overRule
+                          ? `This week's rule: max OVR ${weeklyRule?.maxOvr}`
+                          : "Over budget for your remaining slots"
+                      }
                     >
                       <PlayerChip player={p} onClick={() => pick(p, slot.id)} />
                     </div>

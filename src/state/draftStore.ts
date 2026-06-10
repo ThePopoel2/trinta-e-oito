@@ -30,10 +30,33 @@ import {
   simulateMatch,
   teamStrengthFromDraft,
   todayKey,
+  yourMatchTimeline,
+  drawCup,
+  aggregate,
+  shootout,
+  underdogMultiplier,
+  doubleRoundRobin,
+  emptyRow,
+  sortStandings,
+  CupDraw,
+  StandingRow,
 } from "@/engine";
 import { CURATED_ONLY, loadClubData } from "@/data/clubs";
 import { ChallengePayload } from "@/lib/challenge";
-import { saveRun, getCareer, saveCareer, getFounder, getClub, Career, RunRecord, RunMode, XiSlot } from "./storage";
+import { WeeklyRule } from "@/lib/weekly";
+import {
+  saveRun,
+  getCareer,
+  saveCareer,
+  getFounder,
+  getClub,
+  addStickers,
+  saveWeeklyResult,
+  Career,
+  RunRecord,
+  RunMode,
+  XiSlot,
+} from "./storage";
 
 interface DuelResult {
   tier: WinTier;
@@ -61,6 +84,30 @@ export interface GauntletState {
   current: GauntletRound | null; // round being played/animated
 }
 
+export interface CupMatch {
+  label: string;
+  oppId: string;
+  oppName: string;
+  match: MatchResult;
+  events: GoalEvent[];
+  otherMatch: MatchResult | null; // the other group fixture this round
+}
+export interface CupState {
+  seed: string;
+  draw: CupDraw;
+  stage: "group" | "qf" | "sf" | "final";
+  groupRound: number; // completed group rounds (0..6)
+  rows: Record<string, StandingRow>;
+  legs: MatchResult[]; // current knockout tie
+  current: CupMatch | null;
+  results: { label: string; match: MatchResult; youHome: boolean }[];
+  banked: number;
+  over: boolean;
+  won: boolean;
+  outAt: string | null;
+  pens: { you: number; opp: number; youWin: boolean } | null;
+}
+
 interface DraftStore {
   clubSeasons: ClubSeason[];
   opponentBank: OpponentTeam[];
@@ -72,6 +119,10 @@ interface DraftStore {
   challengeGhost: ChallengePayload | null;
   chSeed: string | null;
   gauntlet: GauntletState | null;
+  cup: CupState | null;
+  weeklyKey: string | null;
+  weeklyRule: WeeklyRule | null;
+  lastNewStickers: number;
   budget: number | null;
   formationName: string;
   draft: DraftState;
@@ -93,6 +144,10 @@ interface DraftStore {
   startGauntlet: () => void;
   gauntletNext: () => GauntletRound | null;
   gauntletResolve: () => void;
+  startCup: () => void;
+  cupNext: () => CupMatch | null;
+  cupResolve: () => void;
+  startWeekly: (key: string, rule: WeeklyRule) => void;
   setBudget: (b: number | null) => void;
   setFormation: (name: string) => void;
   setTactic: (t: Tactic) => void;
@@ -109,11 +164,21 @@ interface DraftStore {
 const DEFAULT_FORMATION = FORMATIONS[0].name;
 const freshDraft = (name: string, rerolls = 3) => newDraft(formationByName(name), rerolls);
 
-function seedKeyFor(s: Pick<DraftStore, "mode" | "dailyDate" | "duel" | "chSeed" | "gauntlet">): string | null {
+function seedKeyFor(s: Pick<DraftStore, "mode" | "dailyDate" | "duel" | "chSeed" | "weeklyKey">): string | null {
   if (s.mode === "daily") return s.dailyDate;
   if (s.mode === "duel") return s.duel?.seed ?? null;
   if (s.mode === "challenge") return s.chSeed;
+  if (s.mode === "weekly") return s.weeklyKey ? `weekly:${s.weeklyKey}` : null;
   return null;
+}
+
+/** The Weekly can restrict which club-seasons the dice may land on. */
+function rollPool(s: Pick<DraftStore, "mode" | "weeklyRule" | "clubSeasons">) {
+  const r = s.weeklyRule;
+  if (s.mode !== "weekly" || !r) return s.clubSeasons;
+  return s.clubSeasons.filter(
+    (c) => (r.era === undefined || c.era === r.era) && (!r.league || c.league === r.league)
+  );
 }
 
 function rollSeed(key: string | null, kind: string, nonce: number): string {
@@ -129,8 +194,12 @@ const cleanSession = {
   resultSaved: false,
   lastRun: null as RunRecord | null,
   gauntlet: null as GauntletState | null,
+  cup: null as CupState | null,
   challengeGhost: null as ChallengePayload | null,
   chSeed: null as string | null,
+  weeklyKey: null as string | null,
+  weeklyRule: null as WeeklyRule | null,
+  lastNewStickers: 0,
   budget: null as number | null,
 };
 
@@ -203,6 +272,159 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
 
   startGauntlet: () => set({ mode: "gauntlet", dailyDate: null, duel: null, draft: freshDraft(get().formationName), ...cleanSession }),
 
+  startCup: () => set({ mode: "cup", dailyDate: null, duel: null, draft: freshDraft(get().formationName), ...cleanSession }),
+
+  startWeekly: (key, rule) =>
+    set({
+      mode: "weekly",
+      dailyDate: null,
+      duel: null,
+      draft: freshDraft(get().formationName),
+      ...cleanSession,
+      weeklyKey: key,
+      weeklyRule: rule,
+      budget: rule.budget ?? null,
+    }),
+
+  cupNext: () => {
+    const { cup, draft, tactic, clubSeasons } = get();
+    if (!cup || cup.over || cup.current) return cup?.current ?? null;
+    const my = applyTactic(teamStrengthFromDraft(draft.picks), tactic);
+    const youPlayers = draft.picks.map((p) => p.player);
+    const oppPlayersOf = (id: string) => clubSeasons.find((c) => c.id === id)?.players ?? [];
+
+    if (cup.stage === "group") {
+      const ids = ["you", ...cup.draw.group.map((g) => g.id)];
+      const fixtures = doubleRoundRobin(ids)[cup.groupRound];
+      const mine = fixtures.find((f) => f.homeId === "you" || f.awayId === "you")!;
+      const other = fixtures.find((f) => f !== mine) ?? null;
+      const oppId = mine.homeId === "you" ? mine.awayId : mine.homeId;
+      const opp = cup.draw.group.find((g) => g.id === oppId)!;
+      const youHome = mine.homeId === "you";
+      const rng = createRng(`${cup.seed}:g:${cup.groupRound}`);
+      const match = simulateMatch(
+        mine.homeId,
+        mine.awayId,
+        youHome ? my : opp.strength,
+        youHome ? opp.strength : my,
+        DEFAULT_PARAMS,
+        rng()
+      );
+      let otherMatch: MatchResult | null = null;
+      if (other) {
+        const h = cup.draw.group.find((g) => g.id === other.homeId)!;
+        const a = cup.draw.group.find((g) => g.id === other.awayId)!;
+        otherMatch = simulateMatch(other.homeId, other.awayId, h.strength, a.strength, DEFAULT_PARAMS, rng());
+      }
+      const events = buildTimeline(
+        match.homeGoals,
+        match.awayGoals,
+        youHome ? youPlayers : oppPlayersOf(oppId),
+        youHome ? oppPlayersOf(oppId) : youPlayers,
+        createRng(`${cup.seed}:gtl:${cup.groupRound}`)
+      );
+      const current: CupMatch = { label: `Group · MD ${cup.groupRound + 1}/6`, oppId, oppName: opp.name, match, events, otherMatch };
+      set({ cup: { ...cup, current } });
+      return current;
+    }
+
+    // knockout: leg 1 away, leg 2 home; final is one match
+    const opp = cup.draw[cup.stage];
+    const leg = cup.legs.length + 1;
+    const youHome = cup.stage === "final" ? true : leg === 2;
+    const rng = createRng(`${cup.seed}:${cup.stage}:${leg}`);
+    const match = simulateMatch(
+      youHome ? "you" : opp.id,
+      youHome ? opp.id : "you",
+      youHome ? my : opp.strength,
+      youHome ? opp.strength : my,
+      DEFAULT_PARAMS,
+      rng()
+    );
+    const events = buildTimeline(
+      match.homeGoals,
+      match.awayGoals,
+      youHome ? youPlayers : oppPlayersOf(opp.id),
+      youHome ? oppPlayersOf(opp.id) : youPlayers,
+      createRng(`${cup.seed}:${cup.stage}tl:${leg}`)
+    );
+    const label =
+      cup.stage === "final" ? "THE FINAL" : `${cup.stage.toUpperCase()} · Leg ${leg}/2${leg === 2 ? ` · agg ${aggregate(cup.legs, "you").you}-${aggregate(cup.legs, "you").opp}` : ""}`;
+    const current: CupMatch = { label, oppId: opp.id, oppName: opp.name, match, events, otherMatch: null };
+    set({ cup: { ...cup, current } });
+    return current;
+  },
+
+  cupResolve: () => {
+    const { cup } = get();
+    if (!cup?.current) return;
+    const { match, otherMatch, label } = cup.current;
+    const youHome = match.homeId === "you";
+    const youGoals = youHome ? match.homeGoals : match.awayGoals;
+    const oppGoals = youHome ? match.awayGoals : match.homeGoals;
+    const won = youGoals > oppGoals;
+    const drew = youGoals === oppGoals;
+    const results = [...cup.results, { label, match, youHome }];
+
+    if (cup.stage === "group") {
+      const rows: Record<string, StandingRow> = {};
+      for (const [k, v] of Object.entries(cup.rows)) rows[k] = { ...v };
+      for (const m of [match, otherMatch].filter(Boolean) as MatchResult[]) {
+        const h = rows[m.homeId];
+        const a = rows[m.awayId];
+        h.played++; a.played++;
+        h.gf += m.homeGoals; h.ga += m.awayGoals;
+        a.gf += m.awayGoals; a.ga += m.homeGoals;
+        if (m.outcome === "home") { h.won++; h.points += 3; a.lost++; }
+        else if (m.outcome === "away") { a.won++; a.points += 3; h.lost++; }
+        else { h.drawn++; a.drawn++; h.points++; a.points++; }
+        h.gd = h.gf - h.ga; a.gd = a.gf - a.ga;
+      }
+      const groupRound = cup.groupRound + 1;
+      const banked = cup.banked + (won ? 40 : drew ? 10 : 0);
+      if (groupRound < 6) {
+        set({ cup: { ...cup, rows, groupRound, banked, current: null, results } });
+        return;
+      }
+      const table = sortStandings(Object.values(rows));
+      const pos = table.findIndex((r) => r.teamId === "you") + 1;
+      if (pos <= 2) {
+        set({ cup: { ...cup, rows, groupRound, banked: banked + 150, current: null, results, stage: "qf", legs: [] } });
+      } else {
+        finishCup(set, get, { ...cup, rows, groupRound, banked, current: null, results }, false, "the group stage");
+      }
+      return;
+    }
+
+    // knockout
+    const legs = [...cup.legs, match];
+    const isFinal = cup.stage === "final";
+    const tieOver = isFinal || legs.length === 2;
+    if (!tieOver) {
+      set({ cup: { ...cup, legs, current: null, results } });
+      return;
+    }
+    const agg = aggregate(legs, "you");
+    let through = agg.you > agg.opp;
+    let pens: CupState["pens"] = null;
+    if (agg.you === agg.opp) {
+      pens = shootout(createRng(`${cup.seed}:pens:${cup.stage}`));
+      through = pens.youWin;
+    }
+    if (!through) {
+      finishCup(set, get, { ...cup, legs, current: null, results, pens }, false, isFinal ? "the final" : `the ${cup.stage.toUpperCase()}`);
+      return;
+    }
+    if (isFinal) {
+      finishCup(set, get, { ...cup, legs, current: null, results, pens, banked: cup.banked + 1500 }, true, null);
+      return;
+    }
+    const bonus = cup.stage === "qf" ? 350 : 600;
+    set({
+      cup: { ...cup, legs: [], current: null, results, pens: null, banked: cup.banked + bonus, stage: cup.stage === "qf" ? "sf" : "final" },
+    });
+  },
+
   gauntletNext: () => {
     const { gauntlet, draft, tactic, opponentBank, clubSeasons } = get();
     if (!gauntlet || gauntlet.over || gauntlet.current) return gauntlet?.current ?? null;
@@ -253,7 +475,8 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
       ts: Date.now(),
     };
     saveRun(rec);
-    set({ gauntlet: { ...gauntlet, over: true, endedBy, current: null }, resultSaved: true, lastRun: rec });
+    const fresh = collectStickers(get);
+    set({ gauntlet: { ...gauntlet, over: true, endedBy, current: null }, resultSaved: true, lastRun: rec, lastNewStickers: fresh });
   },
 
   setBudget: (b) => {
@@ -272,14 +495,15 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
   roll: () => {
     const s = get();
     const nonce = s.rollNonce + 1;
-    const cs = rollClubSeason(s.clubSeasons, createRng(rollSeed(seedKeyFor(s), "roll", nonce)));
+    const cs = rollClubSeason(rollPool(s), createRng(rollSeed(seedKeyFor(s), "roll", nonce)));
     set((st) => ({ current: cs, rollNonce: nonce, draft: { ...st.draft, rollsUsed: st.draft.rollsUsed + 1 } }));
   },
 
   pick: (player, slotId) => {
-    const { draft, current, budget } = get();
+    const { draft, current, budget, weeklyRule } = get();
     if (!current) return;
     if (budget !== null && !canAfford(budget, draft.picks, draft.formation.slots.length, player.rating.ovr)) return;
+    if (weeklyRule?.maxOvr !== undefined && player.rating.ovr > weeklyRule.maxOvr) return;
     set({ draft: assignPlayer(draft, current, player, slotId), current: null });
   },
 
@@ -293,15 +517,25 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
     const s = get();
     if (s.draft.rerollsRemaining <= 0) return;
     const nonce = s.rollNonce + 1;
-    const cs = rollClubSeason(s.clubSeasons, createRng(rollSeed(seedKeyFor(s), "reroll", nonce)));
+    const cs = rollClubSeason(rollPool(s), createRng(rollSeed(seedKeyFor(s), "reroll", nonce)));
     set({ current: cs, rollNonce: nonce, draft: { ...s.draft, rerollsRemaining: s.draft.rerollsRemaining - 1 } });
   },
 
   simulate: () => {
-    const { draft, opponentBank, mode, dailyDate, duel, chSeed } = get();
+    const { draft, opponentBank, mode, dailyDate, duel, chSeed, weeklyKey } = get();
     if (!isComplete(draft)) return;
     if (mode === "gauntlet") {
       set({ gauntlet: { seed: `gauntlet:${Date.now()}:${Math.floor(Math.random() * 1e6)}`, round: 0, banked: 0, over: false, endedBy: null, current: null } });
+      return;
+    }
+    if (mode === "cup") {
+      const seed = `cup:${Date.now()}:${Math.floor(Math.random() * 1e6)}`;
+      const draw = drawCup(opponentBank, seed);
+      const rows: Record<string, StandingRow> = { you: emptyRow("you", getClub().name) };
+      for (const g of draw.group) rows[g.id] = emptyRow(g.id, g.name);
+      set({
+        cup: { seed, draw, stage: "group", groupRound: 0, rows, legs: [], current: null, results: [], banked: 0, over: false, won: false, outAt: null, pens: null },
+      });
       return;
     }
     const seed =
@@ -311,6 +545,8 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
         ? duel.seed
         : mode === "challenge" && chSeed
         ? chSeed
+        : mode === "weekly" && weeklyKey
+        ? `weekly:${weeklyKey}`
         : `run:${Date.now()}:${Math.random()}`;
     set({ run: createSeasonRun("you", getClub().name, opponentBank, seed), tacticLog: [], resultSaved: false, lastRun: null });
   },
@@ -346,8 +582,61 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
 type Set = (partial: Partial<DraftStore>) => void;
 type Get = () => DraftStore;
 
+/** Every fielded player becomes a sticker in the album. Returns new-sticker count. */
+function collectStickers(get: Get): number {
+  const { draft, clubSeasons } = get();
+  return addStickers(
+    draft.picks.map((p) => {
+      const cs = clubSeasons.find((c) => c.id === p.fromClubSeasonId);
+      return { name: p.player.name, league: cs?.league ?? "Big-5", era: p.era, ovr: p.player.rating.ovr };
+    })
+  );
+}
+
+function xiOf(get: Get): XiSlot[] {
+  const { draft, clubSeasons } = get();
+  return draft.picks.map((p) => {
+    const cs = clubSeasons.find((c) => c.id === p.fromClubSeasonId);
+    return { name: p.player.name, pos: p.player.position, ovr: p.player.rating.ovr, club: p.clubName, season: cs?.seasonLabel ?? `${p.era}s` };
+  });
+}
+
+function finishCup(set: Set, get: Get, cup: CupState, won: boolean, outAt: string | null): void {
+  const { draft, formationName } = get();
+  const strength = teamStrengthFromDraft(draft.picks);
+  const squadStrength = Math.round((strength.att + strength.def) / 2);
+  const prestige = Math.round(cup.banked * underdogMultiplier(squadStrength));
+  const grid = cup.results
+    .map(({ match, youHome }) => {
+      const yg = youHome ? match.homeGoals : match.awayGoals;
+      const og = youHome ? match.awayGoals : match.homeGoals;
+      return yg > og ? "W" : yg === og ? "D" : "L";
+    })
+    .join("");
+  const rec: RunRecord = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    dateKey: todayKey(),
+    mode: "cup",
+    formation: formationName,
+    tier: won ? "CHAMPION" : "NONE",
+    won: grid.split("").filter((c) => c === "W").length,
+    drawn: grid.split("").filter((c) => c === "D").length,
+    lost: grid.split("").filter((c) => c === "L").length,
+    points: 0,
+    xi: xiOf(get),
+    grid,
+    prestige,
+    squadStrength,
+    seed: cup.seed,
+    ts: Date.now(),
+  };
+  saveRun(rec);
+  const fresh = collectStickers(get);
+  set({ cup: { ...cup, over: true, won, outAt }, resultSaved: true, lastRun: rec, lastNewStickers: fresh });
+}
+
 function recordResult(set: Set, get: Get): void {
-  const { run, draft, mode, dailyDate, formationName, clubSeasons, resultSaved, duel, budget } = get();
+  const { run, draft, mode, dailyDate, formationName, clubSeasons, resultSaved, duel, budget, weeklyKey } = get();
   if (!run || resultSaved || run.matchdays.length < run.schedule.length) return;
 
   const final = finishRun(run);
@@ -369,6 +658,22 @@ function recordResult(set: Set, get: Get): void {
   const r = final.yourRow;
   const prestige = prestigeScore(final.tier, r.points, squadStrength);
 
+  // Golden Boot: replay each matchday's canonical timeline and tally YOUR scorers
+  const yourPlayers = draft.picks.map((p) => p.player);
+  const tally = new Map<string, number>();
+  for (const md of run.matchdays) {
+    const m = md.yourMatch;
+    const youHome = m.homeId === youId;
+    const oppId = youHome ? m.awayId : m.homeId;
+    const oppPlayers = clubSeasons.find((c) => c.id === oppId)?.players ?? [];
+    for (const e of yourMatchTimeline(md.round, m, youId, yourPlayers, oppPlayers)) {
+      if ((youHome && e.side === "home") || (!youHome && e.side === "away")) {
+        tally.set(e.scorer, (tally.get(e.scorer) ?? 0) + 1);
+      }
+    }
+  }
+  const boots = [...tally.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+
   const rec: RunRecord = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     dateKey: dailyDate ?? todayKey(),
@@ -385,9 +690,15 @@ function recordResult(set: Set, get: Get): void {
     squadStrength,
     seed: run.seed,
     budget,
+    boots,
     ts: Date.now(),
   };
   saveRun(rec);
+  const fresh = collectStickers(get);
+
+  if (mode === "weekly" && weeklyKey) {
+    saveWeeklyResult(weeklyKey, { tier: final.tier, points: r.points, prestige });
+  }
 
   if (mode === "career") {
     const c = getCareer();
@@ -411,5 +722,5 @@ function recordResult(set: Set, get: Get): void {
     set({ duel: { ...duel, [duel.turn === 1 ? "p1" : "p2"]: result } as DuelState });
   }
 
-  set({ resultSaved: true, lastRun: rec });
+  set({ resultSaved: true, lastRun: rec, lastNewStickers: fresh });
 }

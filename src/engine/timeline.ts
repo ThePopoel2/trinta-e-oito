@@ -1,4 +1,5 @@
 import { Position, SeedPlayer } from "./types";
+import { createRng } from "./rng";
 
 export interface GoalEvent {
   minute: number; // 1..90
@@ -84,4 +85,28 @@ export function buildTimeline(
 /** Display label e.g. "23'" or "90+2'". */
 export function minuteLabel(e: GoalEvent): string {
   return e.stoppage > 0 ? `${e.minute}+${e.stoppage}'` : `${e.minute}'`;
+}
+
+/**
+ * The canonical timeline for one of YOUR league matches. Seeded purely by
+ * (round, scoreline, opponent), so the animation and any later tally (e.g. the
+ * Golden Boot) reproduce the exact same scorers.
+ */
+export function yourMatchTimeline(
+  round: number,
+  m: { homeId: string; awayId: string; homeGoals: number; awayGoals: number },
+  youId: string,
+  yourPlayers: SeedPlayer[],
+  oppPlayers: SeedPlayer[]
+): GoalEvent[] {
+  const youHome = m.homeId === youId;
+  const oppId = youHome ? m.awayId : m.homeId;
+  const rng = createRng(`tl:${round}:${m.homeGoals}-${m.awayGoals}:${oppId}`);
+  return buildTimeline(
+    m.homeGoals,
+    m.awayGoals,
+    youHome ? yourPlayers : oppPlayers,
+    youHome ? oppPlayers : yourPlayers,
+    rng
+  );
 }

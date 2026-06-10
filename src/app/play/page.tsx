@@ -17,6 +17,18 @@ const MODES: { href: string; name: string; copy: string; accent: string }[] = [
     accent: "text-rust",
   },
   {
+    href: "/cup",
+    name: "Continental Cup",
+    copy: "Group of four, then two-legged knockouts against the giants. Aggregate rules, penalties, a final.",
+    accent: "text-gold",
+  },
+  {
+    href: "/weekly",
+    name: "The Weekly",
+    copy: "One shared seed and a rotating ruleset, Monday to Sunday. Constraints are where drafting skill shows.",
+    accent: "text-grass",
+  },
+  {
     href: "/career",
     name: "Career",
     copy: "Survive season after season while your squad churns beneath you. Prestige escalates.",

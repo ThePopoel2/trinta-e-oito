@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Inter } from "next/font/google";
 import Link from "next/link";
 import { NavLinks } from "@/components/NavLinks";
+import { SoundToggle } from "@/components/SoundToggle";
 import "./globals.css";
 
 const display = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-space" });
@@ -47,8 +48,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Link href="/" className="font-display text-lg font-bold tracking-tight tnum">
               38<span className="text-gold">·</span>0
             </Link>
-            <div className="flex items-center gap-3.5 sm:gap-5">
+            <div className="flex items-center gap-3 sm:gap-4">
               <NavLinks />
+              <SoundToggle />
               <Link
                 href="/supporter"
                 aria-label="Founders Pass"

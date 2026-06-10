@@ -12,7 +12,7 @@ export interface XiSlot {
   season: string;
 }
 
-export type RunMode = "free" | "daily" | "career" | "duel" | "challenge" | "gauntlet";
+export type RunMode = "free" | "daily" | "career" | "duel" | "challenge" | "gauntlet" | "cup" | "weekly";
 
 export interface RunRecord {
   id: string;
@@ -30,6 +30,7 @@ export interface RunRecord {
   squadStrength: number;
   seed: string; // run seed (for the provably-fair verifier)
   budget?: number | null; // Budget Draft cap, when active
+  boots?: [name: string, goals: number][]; // your top scorers (league seasons)
   ts: number;
 }
 
@@ -103,6 +104,7 @@ export function normalizeRun(r: Partial<RunRecord>): RunRecord {
     squadStrength: r.squadStrength ?? 0,
     seed: r.seed ?? "",
     budget: r.budget ?? null,
+    boots: r.boots ?? [],
     ts: r.ts ?? 0,
   };
 }
@@ -235,6 +237,58 @@ export function getClub(): ClubIdentity {
 }
 export function saveClub(c: ClubIdentity): void {
   write(CLUB_KEY, c);
+}
+
+/** Sticker album: every player you have ever fielded, bucketed by league + era. */
+export interface Sticker {
+  n: string; // player name
+  l: string; // league
+  e: number; // era (decade)
+  o: number; // best OVR fielded
+  ts: number;
+}
+const ALBUM_KEY = "t38.album.v1";
+
+export function getAlbum(): Record<string, Sticker> {
+  return read<Record<string, Sticker>>(ALBUM_KEY, {});
+}
+
+export function stickerKey(name: string, league: string, era: number): string {
+  return `${name}|${league}|${era}`;
+}
+
+/** Add fielded players to the album. Returns how many were NEW stickers. */
+export function addStickers(entries: { name: string; league: string; era: number; ovr: number }[]): number {
+  const album = getAlbum();
+  let added = 0;
+  for (const s of entries) {
+    const key = stickerKey(s.name, s.league, s.era);
+    const prev = album[key];
+    if (!prev) {
+      album[key] = { n: s.name, l: s.league, e: s.era, o: s.ovr, ts: Date.now() };
+      added++;
+    } else if (s.ovr > prev.o) {
+      prev.o = s.ovr;
+    }
+  }
+  write(ALBUM_KEY, album);
+  return added;
+}
+
+/** The Weekly results, one attempt per week. */
+export interface WeeklyOutcome {
+  tier: WinTier;
+  points: number;
+  prestige: number;
+}
+const WEEKLY_KEY = "t38.weekly.v1";
+export function getWeeklyResult(weekKey: string): WeeklyOutcome | null {
+  return read<Record<string, WeeklyOutcome>>(WEEKLY_KEY, {})[weekKey] ?? null;
+}
+export function saveWeeklyResult(weekKey: string, o: WeeklyOutcome): void {
+  const all = read<Record<string, WeeklyOutcome>>(WEEKLY_KEY, {});
+  all[weekKey] = o;
+  write(WEEKLY_KEY, all);
 }
 
 /** Guess-the-XI daily puzzle results. */

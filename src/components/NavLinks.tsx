@@ -6,6 +6,7 @@ const LINKS: [href: string, label: string][] = [
   ["/daily", "Daily"],
   ["/play", "Play"],
   ["/puzzle", "Puzzle"],
+  ["/album", "Album"],
   ["/almanac", "Almanac"],
   ["/history", "Stats"],
 ];
@@ -17,7 +18,7 @@ export function NavLinks() {
       {LINKS.map(([href, label]) => {
         const active =
           path === href ||
-          (href === "/play" && ["/draft", "/gauntlet", "/career", "/duel", "/challenge"].includes(path));
+          (href === "/play" && ["/draft", "/gauntlet", "/career", "/duel", "/challenge", "/cup", "/weekly"].includes(path));
         const tone =
           href === "/daily"
             ? active

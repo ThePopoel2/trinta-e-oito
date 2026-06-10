@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { GoalEvent, minuteLabel } from "@/engine";
+import { playGoal, playWhistle } from "@/lib/sound";
 
 type FeedItem =
   | { kind: "goal"; sort: number; e: GoalEvent }
@@ -34,6 +35,7 @@ export function LiveMatch({
   const [banner, setBanner] = useState<GoalEvent | null>(null);
   useEffect(() => {
     if (!latest || clock <= 0) return;
+    playGoal(latest.side === youSide);
     const show = setTimeout(() => setBanner(latest), 0);
     const hide = setTimeout(() => setBanner(null), 2050);
     return () => {
@@ -42,6 +44,11 @@ export function LiveMatch({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count]);
+
+  // full-time whistle
+  useEffect(() => {
+    if (ft) playWhistle();
+  }, [ft]);
 
   const feed: FeedItem[] = [
     { kind: "marker" as const, sort: 0.5, label: "Kick-off" },
