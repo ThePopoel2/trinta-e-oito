@@ -4,6 +4,7 @@ import { ClubSeason, aggregateStrength, createRng, todayKey } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { getPuzzleResult, savePuzzleResult, PuzzleOutcome } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
+import { fold } from "@/lib/fold";
 
 const MAX_WRONG = 7;
 const START_REVEALED = 3;
@@ -45,12 +46,12 @@ export default function PuzzlePage() {
   }, [answer, wrong, prior, won]);
 
   const suggestions = useMemo(() => {
-    const q = guess.trim().toLowerCase();
+    const q = fold(guess.trim());
     if (q.length < 3 || !dataLoaded) return [];
     const seen = new Set<string>();
     const out: ClubSeason[] = [];
     for (const c of clubSeasons) {
-      const label = `${c.clubName} ${c.seasonLabel}`.toLowerCase();
+      const label = fold(`${c.clubName} ${c.seasonLabel}`);
       if (!label.includes(q) || seen.has(c.id)) continue;
       seen.add(c.id);
       out.push(c);

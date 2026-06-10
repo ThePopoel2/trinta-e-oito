@@ -133,11 +133,22 @@ async function fallbackParticipants(labels) {
   return null;
 }
 
+// P1923 sometimes lists club-SEASON items ("2020-21 FC Bayern Munich season") or
+// post-2020 "men's team" items (e.g. Q97905894) instead of the club that actually
+// carries the P54 squad. Follow P5138 (season of club) or P361 (part of -> club,
+// only when the target is a football club) back to the real club item.
 async function participants(label, leagueQid) {
-  const con = await sparql(`SELECT DISTINCT ?club WHERE { ?s rdfs:label "${label}"@en . ?s wdt:P3450 wd:${leagueQid} . ?s wdt:P1923 ?club . }`);
-  if (con.length >= 14 && con.length <= 24) return con.map((r) => qid(r.club.value));
-  const unc = await sparql(`SELECT DISTINCT ?club WHERE { ?s rdfs:label "${label}"@en . ?s wdt:P1923 ?club . }`);
-  if (unc.length >= 14 && unc.length <= 24) return unc.map((r) => qid(r.club.value));
+  const q = (constraint) =>
+    `SELECT DISTINCT ?team WHERE {
+       ?s rdfs:label "${label}"@en . ${constraint} ?s wdt:P1923 ?p .
+       OPTIONAL { ?p wdt:P5138 ?viaSeason }
+       OPTIONAL { ?p wdt:P361 ?viaTeam . ?viaTeam wdt:P31/wdt:P279* wd:Q476028 }
+       BIND(COALESCE(?viaSeason, ?viaTeam, ?p) AS ?team)
+     }`;
+  const con = await sparql(q(`?s wdt:P3450 wd:${leagueQid} .`));
+  if (con.length >= 14 && con.length <= 24) return con.map((r) => qid(r.team.value));
+  const unc = await sparql(q(""));
+  if (unc.length >= 14 && unc.length <= 24) return unc.map((r) => qid(r.team.value));
   return null;
 }
 
@@ -274,10 +285,20 @@ async function main() {
 
   // big-5 build (split-year windows)
   let done = 0;
+  const altOf = new Map(); // squadless team-item qid -> club qid resolved via label
   for (const sc of seasonClubs) {
     for (const cq of sc.clubs) {
       try {
-        const cs = buildClubSeason(labels.get(cq) || cq, sc.league, sc.seasonLabel, Math.floor(sc.y / 10) * 10, `${sc.y}-07-01`, `${sc.y + 1}-06-30`, sc.y, await mem(cq));
+        let cs = buildClubSeason(labels.get(cq) || cq, sc.league, sc.seasonLabel, Math.floor(sc.y / 10) * 10, `${sc.y}-07-01`, `${sc.y + 1}-06-30`, sc.y, await mem(cq));
+        if (!cs && labels.get(cq)) {
+          // squad gate failed: possibly a squadless men's-team item; retry via its label
+          if (!altOf.has(cq)) altOf.set(cq, await resolveClub(labels.get(cq)));
+          const alt = altOf.get(cq);
+          if (alt && alt !== cq) {
+            cs = buildClubSeason(labels.get(cq), sc.league, sc.seasonLabel, Math.floor(sc.y / 10) * 10, `${sc.y}-07-01`, `${sc.y + 1}-06-30`, sc.y, await mem(alt));
+            if (cs) console.log(`\n  label-rescued ${labels.get(cq)} (${cq} -> ${alt})`);
+          }
+        }
         if (cs) byId.set(cs.id, cs);
       } catch (e) {
         console.log(`\n  err ${cq}: ${e.message}`);

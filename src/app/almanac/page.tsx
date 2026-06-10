@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ClubSeason } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { ovrTextClass } from "@/components/tokens";
+import { fold } from "@/lib/fold";
 
 interface PlayerSeasonRow {
   cs: ClubSeason;
@@ -20,36 +21,41 @@ export default function AlmanacPage() {
     initData();
   }, [initData]);
 
-  const query = q.trim().toLowerCase();
+  const query = fold(q.trim());
 
+  // careers merge across accent variants ("Thomas Muller" curated + "Thomas Müller" open data)
   const playerHits = useMemo(() => {
     if (query.length < 3) return [];
-    const byName = new Map<string, { seasons: number; peak: number }>();
+    const byKey = new Map<string, { display: string; seasons: number; peak: number }>();
     for (const cs of clubSeasons) {
       for (const p of cs.players) {
-        if (!p.name.toLowerCase().includes(query)) continue;
-        const e = byName.get(p.name) ?? { seasons: 0, peak: 0 };
+        const key = fold(p.name);
+        if (!key.includes(query)) continue;
+        const e = byKey.get(key) ?? { display: p.name, seasons: 0, peak: 0 };
         e.seasons++;
         e.peak = Math.max(e.peak, p.rating.ovr);
-        byName.set(p.name, e);
+        // prefer the accented spelling for display
+        if (p.name !== e.display && p.name.normalize("NFD").length > e.display.normalize("NFD").length) e.display = p.name;
+        byKey.set(key, e);
       }
     }
-    return [...byName.entries()].sort((a, b) => b[1].peak - a[1].peak).slice(0, 20);
+    return [...byKey.values()].sort((a, b) => b.peak - a.peak).slice(0, 20);
   }, [clubSeasons, query]);
 
   const clubHits = useMemo(() => {
     if (query.length < 3) return [];
     return clubSeasons
-      .filter((c) => c.clubName.toLowerCase().includes(query))
+      .filter((c) => fold(c.clubName).includes(query))
       .sort((a, b) => a.clubName.localeCompare(b.clubName) || a.seasonLabel.localeCompare(b.seasonLabel))
       .slice(0, 30);
   }, [clubSeasons, query]);
 
   const playerSeasons: PlayerSeasonRow[] = useMemo(() => {
     if (!player) return [];
+    const key = fold(player);
     const rows: PlayerSeasonRow[] = [];
     for (const cs of clubSeasons) {
-      const p = cs.players.find((x) => x.name === player);
+      const p = cs.players.find((x) => fold(x.name) === key);
       if (p) rows.push({ cs, ovr: p.rating.ovr, pos: p.position });
     }
     return rows.sort((a, b) => a.cs.seasonLabel.localeCompare(b.cs.seasonLabel));
@@ -125,13 +131,13 @@ export default function AlmanacPage() {
             <section>
               <h3 className="text-[11px] uppercase tracking-wider text-chalk-dim">Players</h3>
               <ul className="mt-2 space-y-1">
-                {playerHits.map(([name, e]) => (
-                  <li key={name}>
+                {playerHits.map((e) => (
+                  <li key={e.display}>
                     <button
-                      onClick={() => setPlayer(name)}
+                      onClick={() => setPlayer(e.display)}
                       className="flex w-full items-center justify-between rounded-lg bg-pitch-850 px-3 py-2 text-sm hover:bg-pitch-800"
                     >
-                      <span className="truncate">{name}</span>
+                      <span className="truncate">{e.display}</span>
                       <span className="shrink-0 text-chalk-dim">
                         {e.seasons} season{e.seasons === 1 ? "" : "s"} · peak{" "}
                         <span className={`font-display font-bold tnum ${ovrTextClass(e.peak)}`}>{e.peak}</span>
