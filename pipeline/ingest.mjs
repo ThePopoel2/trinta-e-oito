@@ -71,6 +71,68 @@ function cleanName(label) {
     .trim();
 }
 
+// Seasons whose Wikidata items lack P1923: resolve hand-listed club labels instead.
+const FALLBACK_PARTICIPANTS = {
+  "2002–03 Fußball-Bundesliga": [
+    "FC Bayern Munich", "VfB Stuttgart", "Borussia Dortmund", "Hamburger SV", "Hertha BSC",
+    "SV Werder Bremen", "Schalke 04", "VfL Wolfsburg", "VfL Bochum", "Borussia Mönchengladbach",
+    "Bayer 04 Leverkusen", "Hannover 96", "1. FC Kaiserslautern", "TSV 1860 München",
+    "Hansa Rostock", "Arminia Bielefeld", "FC Energie Cottbus", "1. FC Nürnberg",
+  ],
+  "2023–24 Serie A": [
+    "Inter Milan", "AC Milan", "Juventus FC", "Atalanta BC", "Bologna FC 1909", "AS Roma",
+    "SS Lazio", "ACF Fiorentina", "Torino FC", "SSC Napoli", "Genoa CFC", "AC Monza",
+    "Hellas Verona FC", "US Lecce", "Udinese Calcio", "Cagliari Calcio", "Empoli FC",
+    "Frosinone Calcio", "US Sassuolo Calcio", "U.S. Salernitana 1919",
+  ],
+  "2024–25 Serie A": [
+    "SSC Napoli", "Inter Milan", "Atalanta BC", "Juventus FC", "AS Roma", "ACF Fiorentina",
+    "SS Lazio", "AC Milan", "Bologna FC 1909", "Como 1907", "Torino FC", "Udinese Calcio",
+    "Genoa CFC", "Hellas Verona FC", "Cagliari Calcio", "Parma Calcio 1913", "US Lecce",
+    "Empoli FC", "Venezia FC", "AC Monza",
+  ],
+  "2025–26 Serie A": [
+    "SSC Napoli", "Inter Milan", "Atalanta BC", "Juventus FC", "AS Roma", "ACF Fiorentina",
+    "SS Lazio", "AC Milan", "Bologna FC 1909", "Como 1907", "Torino FC", "Udinese Calcio",
+    "Genoa CFC", "Hellas Verona FC", "Cagliari Calcio", "Parma Calcio 1913", "US Lecce",
+    "US Sassuolo Calcio", "AC Pisa 1909", "US Cremonese",
+  ],
+  "2025–26 Premier League": [
+    "Arsenal F.C.", "Aston Villa F.C.", "AFC Bournemouth", "Brentford F.C.",
+    "Brighton & Hove Albion F.C.", "Burnley F.C.", "Chelsea F.C.", "Crystal Palace F.C.",
+    "Everton F.C.", "Fulham F.C.", "Leeds United F.C.", "Liverpool F.C.",
+    "Manchester City F.C.", "Manchester United F.C.", "Newcastle United F.C.",
+    "Nottingham Forest F.C.", "Sunderland A.F.C.", "Tottenham Hotspur F.C.",
+    "West Ham United F.C.", "Wolverhampton Wanderers F.C.",
+  ],
+};
+
+async function resolveClub(label) {
+  const q = `SELECT ?c WHERE { { ?c rdfs:label "${label}"@en } UNION { ?c skos:altLabel "${label}"@en } ?c wdt:P31/wdt:P279* wd:Q476028 . } LIMIT 1`;
+  try {
+    const r = await sparql(q);
+    return r.length ? qid(r[0].c.value) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fallbackParticipants(labels) {
+  for (const label of labels) {
+    const list = FALLBACK_PARTICIPANTS[label];
+    if (!list) continue;
+    const out = [];
+    for (const name of list) {
+      const cq = await resolveClub(name);
+      if (cq) out.push(cq);
+      else console.log(`  unresolved club label: ${name}`);
+    }
+    if (out.length >= 14) return out;
+    console.log(`  fallback for ${label} resolved only ${out.length} clubs; skipping`);
+  }
+  return null;
+}
+
 async function participants(label, leagueQid) {
   const con = await sparql(`SELECT DISTINCT ?club WHERE { ?s rdfs:label "${label}"@en . ?s wdt:P3450 wd:${leagueQid} . ?s wdt:P1923 ?club . }`);
   if (con.length >= 14 && con.length <= 24) return con.map((r) => qid(r.club.value));
@@ -178,9 +240,14 @@ async function main() {
   for (const league of BIG5) {
     for (const y of YEARS) {
       let clubs = null, used = null;
-      for (const label of labelCandidates(league, y)) {
+      const candidates = labelCandidates(league, y);
+      for (const label of candidates) {
         clubs = await participants(label, LEAGUE_QID[league]);
         if (clubs) { used = label; break; }
+      }
+      if (!clubs) {
+        clubs = await fallbackParticipants(candidates);
+        if (clubs) used = `${candidates[0]} (fallback list)`;
       }
       if (clubs) {
         seasonClubs.push({ league, y, seasonLabel: seasonStr(y).replace("–", "-"), clubs });

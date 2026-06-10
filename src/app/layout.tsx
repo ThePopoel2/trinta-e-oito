@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Inter } from "next/font/google";
 import Link from "next/link";
 import { NavLinks } from "@/components/NavLinks";
@@ -7,10 +7,29 @@ import "./globals.css";
 const display = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-space" });
 const body = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
+const DESCRIPTION =
+  "Draft an XI from 35 years of football history, manage it through a 38-game season against the legends, and chase the impossible: 38 wins, 0 draws, 0 losses.";
+
 export const metadata: Metadata = {
-  title: "38-0 — go unbeaten, go perfect",
-  description:
-    "Draft an XI from football history and play a 38-game season. Can you go unbeaten, and perfect? Names and facts only.",
+  metadataBase: new URL("https://trinta-e-oito.vercel.app"),
+  title: { default: "38-0: the unbeaten season", template: "%s · 38-0" },
+  description: DESCRIPTION,
+  openGraph: {
+    title: "38-0: the unbeaten season",
+    description: DESCRIPTION,
+    siteName: "38-0",
+    type: "website",
+    locale: "en",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "38-0: the unbeaten season",
+    description: DESCRIPTION,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0c2018",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -30,7 +49,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
 
         <footer className="border-t border-pitch-600/50 px-5 py-6 text-center text-[11px] leading-relaxed text-chalk-dim/70">
           Names and facts only. No photos, crests, or kits. Not affiliated with any club, league, or
-          person. Ratings are original, computed from public record.
+          person. Ratings are original, computed from public record.{" "}
+          <Link href="/about" className="text-chalk-dim underline-offset-2 hover:text-chalk hover:underline">
+            About &amp; privacy
+          </Link>
         </footer>
       </body>
     </html>
