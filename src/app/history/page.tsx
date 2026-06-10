@@ -88,8 +88,14 @@ export default function HistoryPage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className={`font-display font-bold ${TIER_CLS[r.tier]}`}>{TIER_LABEL[r.tier]}</span>
-                        {r.mode === "daily" && (
-                          <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] uppercase tracking-wider text-gold">daily</span>
+                        {r.mode !== "free" && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider ${
+                              r.mode === "daily" ? "bg-gold/15 text-gold" : "bg-grass/15 text-grass"
+                            }`}
+                          >
+                            {r.mode}
+                          </span>
                         )}
                         <span className="font-display text-sm tnum text-chalk-dim">
                           {r.won}-{r.drawn}-{r.lost} · {r.points}pts

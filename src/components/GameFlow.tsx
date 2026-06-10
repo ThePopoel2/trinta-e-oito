@@ -3,8 +3,8 @@ import { useDraftStore } from "@/state/draftStore";
 import { DraftView } from "./DraftView";
 import { SeasonView } from "./SeasonView";
 
-/** Renders the draft until a season is simulated, then the season playback. Shared by /draft and /daily. */
+/** Renders the draft until a season is started, then the season playback. Shared by all modes. */
 export function GameFlow() {
-  const season = useDraftStore((s) => s.season);
-  return season ? <SeasonView /> : <DraftView />;
+  const run = useDraftStore((s) => s.run);
+  return run ? <SeasonView /> : <DraftView />;
 }

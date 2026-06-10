@@ -5,10 +5,16 @@ import {
   buildTimeline,
   createRng,
   GoalEvent,
+  MatchdayResult,
   SeedPlayer,
+  Tactic,
+  TACTIC_INFO,
+  applyTactic,
   prestigeScore,
   teamStrengthFromDraft,
-  simulateSeasonByMatchday,
+  createSeasonRun,
+  playRound,
+  finishRun,
   DEFAULT_PARAMS,
 } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
@@ -24,17 +30,21 @@ const TIER = {
 } as const;
 
 interface Live {
-  round: number;
   events: GoalEvent[];
   youSide: "home" | "away";
   oppName: string;
 }
 
 export function SeasonView() {
-  const { season, revealed, autoplay, draft, clubSeasons, mode, seed, opponentBank, advance, playAll, toggleAutoplay, reset } =
-    useDraftStore();
+  const {
+    run, draft, clubSeasons, mode, duel, tactic, tacticLog, opponentBank, lastRun,
+    setTactic, playNext, playRemaining, reset, nextDuelTurn,
+  } = useDraftStore();
+
+  const [shown, setShown] = useState(() => run?.matchdays.length ?? 0);
   const [live, setLive] = useState<Live | null>(null);
   const [clock, setClock] = useState(0);
+  const [autoplay, setAutoplay] = useState(false);
   const [copied, setCopied] = useState(false);
   const [verified, setVerified] = useState<boolean | null>(null);
 
@@ -45,90 +55,94 @@ export function SeasonView() {
     return Math.round((s.att + s.def) / 2);
   }, [draft.picks]);
 
-  const total = season?.matchdays.length ?? 0;
-  const youId = season?.yourTeamId ?? "you";
+  const total = run?.schedule.length ?? 38;
+  const computed = run?.matchdays.length ?? 0;
+  const youId = run?.yourTeamId ?? "you";
+  const done = shown >= total;
+  const final = useMemo(() => (run && computed >= total ? finishRun(run) : null), [run, computed, total]);
 
-  const nameOf = useCallback(
-    (id: string) => (id === youId ? "Your XI" : season?.opponents.find((o) => o.id === id)?.name ?? id),
-    [season, youId]
-  );
-
-  const startLive = useCallback(
-    (round: number) => {
-      if (!season || round > total) return;
-      const m = season.matchdays[round - 1].yourMatch;
+  const animate = useCallback(
+    (md: MatchdayResult) => {
+      if (!run) return;
+      const m = md.yourMatch;
       const youHome = m.homeId === youId;
       const oppId = youHome ? m.awayId : m.homeId;
       const opp = playersById.get(oppId) ?? [];
-      const rng = createRng(`tl:${round}:${m.homeGoals}-${m.awayGoals}:${oppId}`);
-      const events = buildTimeline(
-        m.homeGoals,
-        m.awayGoals,
-        youHome ? yourPlayers : opp,
-        youHome ? opp : yourPlayers,
-        rng
-      );
-      setLive({ round, events, youSide: youHome ? "home" : "away", oppName: nameOf(oppId) });
+      const rng = createRng(`tl:${md.round}:${m.homeGoals}-${m.awayGoals}:${oppId}`);
+      const events = buildTimeline(m.homeGoals, m.awayGoals, youHome ? yourPlayers : opp, youHome ? opp : yourPlayers, rng);
+      setLive({ events, youSide: youHome ? "home" : "away", oppName: run.nameById[oppId] ?? oppId });
       setClock(0);
     },
-    [season, total, youId, playersById, yourPlayers, nameOf]
+    [run, youId, playersById, yourPlayers]
   );
 
-  // animate the clock 0 -> 90
+  const kickNext = useCallback(() => {
+    if (!run) return;
+    if (computed > shown) {
+      animate(run.matchdays[shown]); // round already computed (e.g. resumed) — just animate
+      return;
+    }
+    const md = playNext();
+    if (md) animate(md);
+  }, [run, computed, shown, playNext, animate]);
+
+  // clock 0 -> 90
   useEffect(() => {
     if (!live || clock >= 90) return;
     const t = setTimeout(() => setClock((c) => Math.min(90, c + 1)), autoplay ? 24 : 48);
     return () => clearTimeout(t);
   }, [live, clock, autoplay]);
 
-  // commit a finished match to the table (brief full-time pause, deferred off the effect)
+  // commit a finished match (brief full-time pause)
   useEffect(() => {
     if (!live || clock < 90) return;
     const t = setTimeout(() => {
-      advance();
+      setShown((s) => {
+        if (s + 1 >= total) setAutoplay(false);
+        return s + 1;
+      });
       setLive(null);
     }, 450);
     return () => clearTimeout(t);
-  }, [live, clock, advance]);
+  }, [live, clock, total]);
 
-  // auto-play: chain into the next match
+  // auto-play chains into the next match
   useEffect(() => {
-    if (autoplay && !live && revealed < total) {
-      const t = setTimeout(() => startLive(revealed + 1), 650);
-      return () => clearTimeout(t);
-    }
-  }, [autoplay, live, revealed, total, startLive]);
+    if (!autoplay || live || shown >= total) return;
+    const t = setTimeout(kickNext, 650);
+    return () => clearTimeout(t);
+  }, [autoplay, live, shown, total, kickNext]);
 
-  if (!season) return null;
-  const done = revealed >= total && !live;
-  const snap = revealed > 0 ? season.matchdays[revealed - 1] : null;
+  if (!run) return null;
 
-  const cells: TrackerCell[] = season.matchdays.map((md, i) => {
-    if (i >= revealed) return { r: null };
-    const m = md.yourMatch;
+  const cells: TrackerCell[] = run.schedule.map((_, i) => {
+    if (i >= shown) return { r: null };
+    const m = run.matchdays[i].yourMatch;
     const youHome = m.homeId === youId;
     const won = (youHome && m.outcome === "home") || (!youHome && m.outcome === "away");
     const r: TrackerCell["r"] = won ? "W" : m.outcome === "draw" ? "D" : "L";
-    const opp = nameOf(youHome ? m.awayId : m.homeId);
+    const opp = run.nameById[youHome ? m.awayId : m.homeId];
     const score = youHome ? `${m.homeGoals}-${m.awayGoals}` : `${m.awayGoals}-${m.homeGoals}`;
     return { r, title: `MD${i + 1}: ${score} vs ${opp}` };
   });
 
+  const snap = shown > 0 ? run.matchdays[shown - 1] : null;
   const yourRow = snap?.standings.find((s) => s.teamId === youId);
   const pos = snap ? snap.standings.findIndex((s) => s.teamId === youId) + 1 : null;
   const perfectAlive = !yourRow || (yourRow.lost === 0 && yourRow.drawn === 0);
-  const tier = TIER[season.tier];
-  const prestige = prestigeScore(season.tier, season.yourRow.points, squadStrength);
+  const tier = final ? TIER[final.tier] : TIER.NONE;
+  const prestige = lastRun?.prestige ?? (final ? prestigeScore(final.tier, final.yourRow.points, squadStrength) : 0);
 
   function share() {
-    const grid = season!.matchdays.map((md) => {
+    if (!final) return;
+    const grid = run!.matchdays.map((md) => {
       const m = md.yourMatch;
       const h = m.homeId === youId;
       const w = (h && m.outcome === "home") || (!h && m.outcome === "away");
       return w ? "🟩" : m.outcome === "draw" ? "🟨" : "🟥";
     });
-    const r = season!.yourRow;
-    const text = `38-0 — ${season!.tier}\n${r.won}W ${r.drawn}D ${r.lost}L · ${r.points} pts\n${grid.slice(0, 19).join("")}\n${grid.slice(19).join("")}`;
+    const r = final.yourRow;
+    const text = `38-0 — ${final.tier}\n${r.won}W ${r.drawn}D ${r.lost}L · ${r.points} pts · +${prestige} prestige\n${grid.slice(0, 19).join("")}\n${grid.slice(19).join("")}`;
     navigator.clipboard?.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
@@ -136,13 +150,19 @@ export function SeasonView() {
   }
 
   function verify() {
-    if (!season) return;
-    const re = simulateSeasonByMatchday(teamStrengthFromDraft(draft.picks), "you", "Your XI", opponentBank, seed, DEFAULT_PARAMS);
+    if (!run || !final) return;
+    let replay = createSeasonRun(run.yourTeamId, run.yourName, opponentBank, run.seed);
+    const base = teamStrengthFromDraft(draft.picks);
+    for (let i = 0; i < replay.schedule.length; i++) {
+      const t: Tactic = tacticLog[i] ?? "balanced";
+      replay = playRound(replay, applyTactic(base, t), DEFAULT_PARAMS).run;
+    }
+    const f2 = finishRun(replay);
     setVerified(
-      re.tier === season.tier &&
-        re.yourRow.won === season.yourRow.won &&
-        re.yourRow.drawn === season.yourRow.drawn &&
-        re.yourRow.lost === season.yourRow.lost
+      f2.tier === final.tier &&
+        f2.yourRow.won === final.yourRow.won &&
+        f2.yourRow.drawn === final.yourRow.drawn &&
+        f2.yourRow.lost === final.yourRow.lost
     );
   }
 
@@ -151,23 +171,21 @@ export function SeasonView() {
       {/* HERO */}
       {live ? (
         <LiveMatch oppName={live.oppName} youSide={live.youSide} events={live.events} clock={clock} />
-      ) : done ? (
+      ) : done && final ? (
         <div className="reveal rounded-2xl border border-pitch-600/70 bg-pitch-850 p-7 text-center">
           <div className="text-[11px] uppercase tracking-[0.3em] text-chalk-dim">Full season</div>
           <div className={`mt-2 font-display text-5xl font-bold tracking-tight ${tier.cls}`}>{tier.label}</div>
           <div className="mt-2 text-sm text-chalk-dim">{tier.sub}</div>
           <div className="mt-4 font-display text-lg tnum">
-            <span className="text-grass">{season.yourRow.won}</span>
+            <span className="text-grass">{final.yourRow.won}</span>
             <span className="text-pitch-600"> · </span>
-            <span className="text-amber">{season.yourRow.drawn}</span>
+            <span className="text-amber">{final.yourRow.drawn}</span>
             <span className="text-pitch-600"> · </span>
-            <span className="text-rust">{season.yourRow.lost}</span>
-            <span className="ml-3 text-chalk-dim">{season.yourRow.points} pts</span>
+            <span className="text-rust">{final.yourRow.lost}</span>
+            <span className="ml-3 text-chalk-dim">{final.yourRow.points} pts</span>
           </div>
           <div className="mt-4 border-t border-pitch-700/60 pt-4">
-            <div className="font-display text-2xl font-bold tnum text-gold">
-              +{prestige.toLocaleString()}
-            </div>
+            <div className="font-display text-2xl font-bold tnum text-gold">+{prestige.toLocaleString()}</div>
             <div className="text-[11px] uppercase tracking-wider text-chalk-dim">
               prestige · squad strength {squadStrength}
               {squadStrength < 68 ? " · underdog bonus" : ""}
@@ -175,7 +193,7 @@ export function SeasonView() {
           </div>
           <div className="mt-4 border-t border-pitch-700/60 pt-3 text-left">
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate font-mono text-[10px] text-chalk-dim/70">seed: {seed}</span>
+              <span className="truncate font-mono text-[10px] text-chalk-dim/70">seed: {run.seed}</span>
               <button
                 onClick={verify}
                 className="shrink-0 rounded-full border border-pitch-600 px-3 py-1 text-[11px] text-chalk-dim transition-colors hover:text-chalk"
@@ -186,7 +204,7 @@ export function SeasonView() {
             {verified !== null && (
               <p className="mt-1.5 text-[10px] leading-relaxed text-chalk-dim/60">
                 {verified
-                  ? "Re-ran the simulation from this seed and got the identical result."
+                  ? "Re-ran all 38 rounds from this seed with your tactic log and got the identical result."
                   : "Result did not reproduce (the database may have changed)."}
                 {mode === "daily" && " The daily seed is public, so anyone can reproduce it."}
               </p>
@@ -197,23 +215,41 @@ export function SeasonView() {
         <div className="rounded-2xl border border-pitch-600/70 bg-pitch-850 p-6">
           <div className="flex items-center justify-between">
             <span className="font-display text-sm tnum text-chalk-dim">
-              Matchday {revealed}
+              Matchday {shown}
               <span className="text-pitch-600">/{total}</span>
             </span>
-            <StatusPill perfectAlive={perfectAlive} unbeaten={!!yourRow && yourRow.lost === 0} started={revealed > 0} />
+            <StatusPill perfectAlive={perfectAlive} unbeaten={!!yourRow && yourRow.lost === 0} started={shown > 0} />
           </div>
           {yourRow ? (
             <div className="mt-3 font-display text-sm tnum text-chalk-dim">
-              <span className="text-grass">{yourRow.won}</span>W{" "}
-              <span className="text-amber">{yourRow.drawn}</span>D{" "}
+              <span className="text-grass">{yourRow.won}</span>W <span className="text-amber">{yourRow.drawn}</span>D{" "}
               <span className="text-rust">{yourRow.lost}</span>L · {yourRow.points} pts · {pos}
               {pos === 1 ? "st" : pos === 2 ? "nd" : pos === 3 ? "rd" : "th"}
             </div>
           ) : (
             <p className="mt-3 text-sm text-chalk-dim">
-              Your eleven against nineteen of history&apos;s best. Kick off when ready.
+              Your eleven against nineteen of history&apos;s best. Set a mentality, then kick off.
             </p>
           )}
+
+          {/* MANAGER: mentality for the next match */}
+          <div className="mt-4 border-t border-pitch-700/60 pt-3">
+            <div className="mb-1.5 text-[11px] uppercase tracking-wider text-chalk-dim">Mentality (next match)</div>
+            <div className="flex gap-1.5">
+              {(Object.keys(TACTIC_INFO) as Tactic[]).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setTactic(t)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                    tactic === t ? "bg-grass text-pitch-900" : "bg-pitch-700 text-chalk-dim hover:text-chalk"
+                  }`}
+                  title={TACTIC_INFO[t].blurb}
+                >
+                  {TACTIC_INFO[t].label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
@@ -229,13 +265,13 @@ export function SeasonView() {
         ) : !done ? (
           <>
             <button
-              onClick={() => startLive(revealed + 1)}
+              onClick={kickNext}
               className="rounded-full bg-grass px-6 py-2.5 font-semibold text-pitch-900 transition-transform duration-200 hover:scale-[1.03]"
             >
-              {revealed === 0 ? "Kick off →" : "Next match →"}
+              {shown === 0 ? "Kick off →" : "Next match →"}
             </button>
             <button
-              onClick={toggleAutoplay}
+              onClick={() => setAutoplay((a) => !a)}
               className="rounded-full border border-pitch-600 bg-pitch-700 px-4 py-2.5 text-sm text-chalk-dim hover:text-chalk"
             >
               {autoplay ? "⏸ Pause" : "▶ Auto-play"}
@@ -243,7 +279,9 @@ export function SeasonView() {
             <button
               onClick={() => {
                 setLive(null);
-                playAll();
+                setAutoplay(false);
+                playRemaining();
+                setShown(total);
               }}
               className="rounded-full border border-pitch-600 bg-pitch-700 px-4 py-2.5 text-sm text-chalk-dim hover:text-chalk"
             >
@@ -259,17 +297,19 @@ export function SeasonView() {
               {copied ? "Copied ✓" : "Share result"}
             </button>
             {mode === "daily" ? (
-              <Link
-                href="/history"
-                className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk hover:border-grass/50"
-              >
+              <Link href="/history" className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk hover:border-grass/50">
                 Your stats →
               </Link>
+            ) : mode === "duel" && duel?.turn === 1 ? (
+              <button onClick={nextDuelTurn} className="rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-pitch-900">
+                Hand over → Player 2
+              </button>
+            ) : mode === "career" ? (
+              <Link href="/career" className="rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-pitch-900">
+                Career →
+              </Link>
             ) : (
-              <button
-                onClick={reset}
-                className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk hover:border-grass/50"
-              >
+              <button onClick={reset} className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk hover:border-grass/50">
                 New draft
               </button>
             )}

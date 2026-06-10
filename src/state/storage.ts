@@ -1,7 +1,8 @@
-import { WinTier, yesterdayKey } from "@/engine";
+import { DraftPick, WinTier, yesterdayKey } from "@/engine";
 
 const RUNS_KEY = "t38.runs.v1";
 const STATS_KEY = "t38.stats.v1";
+const CAREER_KEY = "t38.career.v1";
 
 export interface XiSlot {
   name: string;
@@ -11,10 +12,12 @@ export interface XiSlot {
   season: string;
 }
 
+export type RunMode = "free" | "daily" | "career" | "duel";
+
 export interface RunRecord {
   id: string;
   dateKey: string;
-  mode: "free" | "daily";
+  mode: RunMode;
   formation: string;
   tier: WinTier;
   won: number;
@@ -134,4 +137,33 @@ export function saveRun(run: RunRecord): Stats {
 export function clearAll(): void {
   write(RUNS_KEY, []);
   write(STATS_KEY, EMPTY_STATS);
+  write(CAREER_KEY, EMPTY_CAREER);
+}
+
+/** Roguelike career: consecutive title-or-unbeaten seasons with forced squad churn. */
+export interface Career {
+  active: boolean;
+  seasons: number; // completed seasons in the current career
+  prestige: number; // career prestige (escalating multiplier per season)
+  bestSeasons: number;
+  bestPrestige: number;
+  picks: DraftPick[]; // current career XI
+  formation: string;
+}
+
+export const EMPTY_CAREER: Career = {
+  active: false,
+  seasons: 0,
+  prestige: 0,
+  bestSeasons: 0,
+  bestPrestige: 0,
+  picks: [],
+  formation: "4-3-3",
+};
+
+export function getCareer(): Career {
+  return read<Career>(CAREER_KEY, EMPTY_CAREER);
+}
+export function saveCareer(c: Career): void {
+  write(CAREER_KEY, c);
 }

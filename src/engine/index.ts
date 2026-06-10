@@ -4,6 +4,8 @@ export * from "./match";
 export * from "./ratings";
 export * from "./season";
 export * from "./matchday";
+export * from "./seasonRun";
+export * from "./tactics";
 export * from "./timeline";
 export * from "./daily";
 export * from "./rarity";

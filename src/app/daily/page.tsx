@@ -13,7 +13,7 @@ const TIER_CLS: Record<WinTier, string> = { PERFECT: "text-gold", INVINCIBLE: "t
 
 export default function DailyPage() {
   const today = todayKey();
-  const season = useDraftStore((s) => s.season);
+  const season = useDraftStore((s) => s.run);
   const resultSaved = useDraftStore((s) => s.resultSaved);
   const played = useClientValue<DailyOutcome | null>(() => getDailyResult(today), null, [today, resultSaved]);
   const stats = useClientValue<Stats | null>(getStats, null, [resultSaved]);
