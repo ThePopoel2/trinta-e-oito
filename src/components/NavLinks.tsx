@@ -4,9 +4,9 @@ import { usePathname } from "next/navigation";
 
 const LINKS: [href: string, label: string][] = [
   ["/daily", "Daily"],
-  ["/draft", "Play"],
-  ["/career", "Career"],
-  ["/duel", "Duel"],
+  ["/play", "Play"],
+  ["/puzzle", "Puzzle"],
+  ["/almanac", "Almanac"],
   ["/history", "Stats"],
 ];
 
@@ -15,7 +15,9 @@ export function NavLinks() {
   return (
     <nav className="flex items-center gap-3.5 text-sm sm:gap-5">
       {LINKS.map(([href, label]) => {
-        const active = path === href;
+        const active =
+          path === href ||
+          (href === "/play" && ["/draft", "/gauntlet", "/career", "/duel", "/challenge"].includes(path));
         const tone =
           href === "/daily"
             ? active

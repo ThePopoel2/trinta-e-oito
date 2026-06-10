@@ -13,6 +13,7 @@ export function LiveMatch({
   events,
   clock,
   intro,
+  youName = "Your XI",
 }: {
   round: number;
   oppName: string;
@@ -20,6 +21,7 @@ export function LiveMatch({
   events: GoalEvent[];
   clock: number;
   intro: boolean;
+  youName?: string;
 }) {
   const shown = events.filter((e) => e.minute <= clock);
   const youScore = shown.filter((e) => e.side === youSide).length;
@@ -62,7 +64,7 @@ export function LiveMatch({
               <span>Matchday {round}</span>
             </div>
             <div className="mt-4 font-display text-3xl font-bold leading-tight">
-              Your XI
+              {youName}
               <span className="mx-3 font-display text-xl font-bold text-gold">vs</span>
               {oppName}
             </div>
@@ -99,7 +101,7 @@ export function LiveMatch({
 
         {/* scoreboard */}
         <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-          <div className="truncate text-right font-display text-lg font-semibold">Your XI</div>
+          <div className="truncate text-right font-display text-lg font-semibold">{youName}</div>
           <div className="font-display text-5xl font-bold tnum">
             <span key={`y${youScore}`} className={`score-flash inline-block ${youScore > oppScore ? "text-grass" : ""}`}>
               {youScore}
@@ -140,7 +142,7 @@ export function LiveMatch({
                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.e.side === youSide ? "bg-grass" : "bg-rust"}`} />
                 <span className="truncate">
                   <span className="font-medium text-chalk">⚽ {item.e.scorer}</span>{" "}
-                  <span className="text-chalk-dim">({item.e.side === youSide ? "Your XI" : oppName})</span>
+                  <span className="text-chalk-dim">({item.e.side === youSide ? youName : oppName})</span>
                 </span>
               </div>
             )

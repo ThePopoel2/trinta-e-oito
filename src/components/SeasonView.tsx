@@ -15,10 +15,12 @@ import {
   createSeasonRun,
   playRound,
   finishRun,
+  simulateMatch,
   DEFAULT_PARAMS,
 } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
-import { getFounder } from "@/state/storage";
+import { getFounder, getClub } from "@/state/storage";
+import { encodeChallenge, ChallengePayload } from "@/lib/challenge";
 import { Tracker38, TrackerCell } from "./Tracker38";
 import { LeagueTable } from "./LeagueTable";
 import { LiveMatch } from "./LiveMatch";
@@ -57,7 +59,7 @@ function useCountUp(target: number, ms = 900): number {
 
 export function SeasonView() {
   const {
-    run, draft, clubSeasons, mode, duel, tactic, tacticLog, opponentBank, lastRun,
+    run, draft, clubSeasons, mode, duel, tactic, tacticLog, opponentBank, lastRun, budget, challengeGhost,
     setTactic, playNext, playRemaining, reset, nextDuelTurn,
   } = useDraftStore();
 
@@ -67,6 +69,7 @@ export function SeasonView() {
   const [clock, setClock] = useState(0);
   const [autoplay, setAutoplay] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [chCopied, setChCopied] = useState(false);
   const [verified, setVerified] = useState<boolean | null>(null);
 
   const playersById = useMemo(() => new Map(clubSeasons.map((c) => [c.id, c.players])), [clubSeasons]);
@@ -83,6 +86,20 @@ export function SeasonView() {
   const final = useMemo(() => (run && computed >= total ? finishRun(run) : null), [run, computed, total]);
   const prestige = lastRun?.prestige ?? (final ? prestigeScore(final.tier, final.yourRow.points, squadStrength) : 0);
   const prestigeShown = useCountUp(done ? prestige : 0);
+
+  // challenge mode: bonus head-to-head vs the challenger's ghost strength
+  const h2h = useMemo(() => {
+    if (mode !== "challenge" || !challengeGhost || !done || !run) return null;
+    const my = teamStrengthFromDraft(draft.picks);
+    return simulateMatch(
+      "you",
+      "ghost",
+      my,
+      { att: challengeGhost.att, def: challengeGhost.def },
+      DEFAULT_PARAMS,
+      createRng(`${run.seed}:h2h`)()
+    );
+  }, [mode, challengeGhost, done, run, draft.picks]);
 
   const animate = useCallback(
     (md: MatchdayResult) => {
@@ -180,6 +197,28 @@ export function SeasonView() {
     });
   }
 
+  function shareChallenge() {
+    if (!run || !final) return;
+    const s = teamStrengthFromDraft(draft.picks);
+    const payload: ChallengePayload = {
+      v: 1,
+      seed: run.seed,
+      budget,
+      name: getClub().name,
+      att: Math.round(s.att * 10) / 10,
+      def: Math.round(s.def * 10) / 10,
+      tier: final.tier,
+      points: final.yourRow.points,
+      prestige,
+      n: opponentBank.length,
+    };
+    const url = `${location.origin}/challenge?c=${encodeChallenge(payload)}`;
+    navigator.clipboard?.writeText(url).then(() => {
+      setChCopied(true);
+      setTimeout(() => setChCopied(false), 1800);
+    });
+  }
+
   function verify() {
     if (!run || !final) return;
     let replay = createSeasonRun(run.yourTeamId, run.yourName, opponentBank, run.seed);
@@ -220,6 +259,7 @@ export function SeasonView() {
             events={live.events}
             clock={clock}
             intro={intro}
+            youName={run.yourName}
           />
         </div>
       ) : done && final ? (
@@ -247,6 +287,14 @@ export function SeasonView() {
               {squadStrength < 68 ? " · underdog bonus" : ""}
             </div>
           </div>
+          {(final.tier === "PERFECT" || final.tier === "INVINCIBLE") && process.env.NEXT_PUBLIC_TIP_URL && (
+            <p className="mt-3 text-xs text-chalk-dim/70">
+              Enjoyed this? 38-0 is one person and no ads.{" "}
+              <a href={process.env.NEXT_PUBLIC_TIP_URL} className="text-gold underline-offset-2 hover:underline">
+                Buy me a coffee ☕
+              </a>
+            </p>
+          )}
           <div className="mt-4 border-t border-pitch-700/60 pt-3 text-left">
             <div className="flex items-center justify-between gap-2">
               <span className="truncate font-mono text-[10px] text-chalk-dim/70">seed: {run.seed}</span>
@@ -309,6 +357,51 @@ export function SeasonView() {
         </div>
       )}
 
+      {/* CHALLENGE COMPARISON */}
+      {done && mode === "challenge" && challengeGhost && final && (
+        <div className="reveal rounded-2xl border border-gold/30 bg-pitch-850 p-5">
+          <div className="text-center text-[11px] uppercase tracking-[0.3em] text-gold">Challenge verdict</div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            {[
+              { label: getClub().name, p: prestige, tier: final.tier, mine: true },
+              { label: challengeGhost.name, p: challengeGhost.prestige, tier: challengeGhost.tier, mine: false },
+            ].map((side) => {
+              const winner =
+                prestige === challengeGhost.prestige ? null : prestige > challengeGhost.prestige ? side.mine : !side.mine;
+              return (
+                <div
+                  key={side.label}
+                  className={`rounded-xl border p-4 text-center ${winner ? "border-gold/60 bg-gold/5" : "border-pitch-600/60"}`}
+                >
+                  <div className="truncate text-xs text-chalk-dim">{side.label}</div>
+                  <div className={`font-display text-2xl font-bold tnum ${winner ? "text-gold" : "text-chalk"}`}>
+                    +{side.p.toLocaleString()}
+                  </div>
+                  <div className="text-[11px] text-chalk-dim">{side.tier}</div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-3 text-center font-display text-lg font-bold">
+            {prestige === challengeGhost.prestige
+              ? "Dead heat"
+              : prestige > challengeGhost.prestige
+              ? "You win the challenge ★"
+              : "Challenge lost"}
+          </div>
+          {h2h && (
+            <p className="mt-1.5 text-center text-xs text-chalk-dim">
+              Bonus friendly, your XI vs theirs: <span className="font-display tnum text-chalk">{h2h.homeGoals}–{h2h.awayGoals}</span>
+            </p>
+          )}
+          {challengeGhost.n !== opponentBank.length && (
+            <p className="mt-1.5 text-center text-[10px] text-amber/80">
+              The database changed since this challenge was created, so opponents may differ slightly.
+            </p>
+          )}
+        </div>
+      )}
+
       {/* CONTROLS */}
       <div className="flex flex-wrap items-center justify-center gap-2">
         {live ? (
@@ -355,6 +448,14 @@ export function SeasonView() {
             >
               {copied ? "Copied ✓" : "Share result"}
             </button>
+            {(mode === "free" || mode === "challenge") && (
+              <button
+                onClick={shareChallenge}
+                className="rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-pitch-900 transition-transform duration-200 hover:scale-[1.03]"
+              >
+                {chCopied ? "Link copied ✓" : "⚔ Challenge a friend"}
+              </button>
+            )}
             {mode === "daily" ? (
               <Link href="/history" className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk hover:border-grass/50">
                 Your stats →

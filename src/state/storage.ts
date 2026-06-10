@@ -12,7 +12,7 @@ export interface XiSlot {
   season: string;
 }
 
-export type RunMode = "free" | "daily" | "career" | "duel";
+export type RunMode = "free" | "daily" | "career" | "duel" | "challenge" | "gauntlet";
 
 export interface RunRecord {
   id: string;
@@ -29,6 +29,7 @@ export interface RunRecord {
   prestige: number;
   squadStrength: number;
   seed: string; // run seed (for the provably-fair verifier)
+  budget?: number | null; // Budget Draft cap, when active
   ts: number;
 }
 
@@ -101,6 +102,7 @@ export function normalizeRun(r: Partial<RunRecord>): RunRecord {
     prestige: r.prestige ?? 0,
     squadStrength: r.squadStrength ?? 0,
     seed: r.seed ?? "",
+    budget: r.budget ?? null,
     ts: r.ts ?? 0,
   };
 }
@@ -218,6 +220,38 @@ export function getFounder(): { key: string; since: number } | null {
 export function saveFounder(key: string): void {
   write(FOUNDER_KEY, { key, since: Date.now() });
 }
+/** Your club identity: name, colors, abstract badge (never a real crest). */
+export interface ClubIdentity {
+  name: string;
+  c1: string;
+  c2: string;
+  badge: string; // shape id, see ClubBadge
+}
+export const DEFAULT_CLUB: ClubIdentity = { name: "Your XI", c1: "#19A974", c2: "#E8B931", badge: "shield" };
+const CLUB_KEY = "t38.club.v1";
+
+export function getClub(): ClubIdentity {
+  return { ...DEFAULT_CLUB, ...read<Partial<ClubIdentity>>(CLUB_KEY, DEFAULT_CLUB) };
+}
+export function saveClub(c: ClubIdentity): void {
+  write(CLUB_KEY, c);
+}
+
+/** Guess-the-XI daily puzzle results. */
+export interface PuzzleOutcome {
+  won: boolean;
+  guesses: number;
+}
+const PUZZLE_KEY = "t38.puzzle.v1";
+export function getPuzzleResult(dateKey: string): PuzzleOutcome | null {
+  return read<Record<string, PuzzleOutcome>>(PUZZLE_KEY, {})[dateKey] ?? null;
+}
+export function savePuzzleResult(dateKey: string, o: PuzzleOutcome): void {
+  const all = read<Record<string, PuzzleOutcome>>(PUZZLE_KEY, {});
+  all[dateKey] = o;
+  write(PUZZLE_KEY, all);
+}
+
 export function getTheme(): ThemeName {
   if (typeof window === "undefined") return "default";
   return (localStorage.getItem(THEME_KEY) as ThemeName) ?? "default";

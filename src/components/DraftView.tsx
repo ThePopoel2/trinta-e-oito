@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { eligiblePlayers, isComplete, openSlots, Position } from "@/engine";
+import { eligiblePlayers, isComplete, openSlots, canAfford, remainingBudget, BUDGET_DEFAULT, Position } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { getFounder } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
@@ -37,16 +37,17 @@ function NeedsHint({ open }: { open: { category: Position }[] }) {
 }
 
 export function DraftView() {
-  const { formationName, draft, current, teamCount, dataLoaded, mode, initData, setFormation, roll, pick, undoPick, reroll, simulate } =
+  const { formationName, draft, current, teamCount, dataLoaded, mode, budget, initData, setBudget, setFormation, roll, pick, undoPick, reroll, simulate } =
     useDraftStore();
   const founder = useClientValue(() => Boolean(getFounder()), false);
+  const budgetLeft = budget !== null ? remainingBudget(budget, draft.picks) : null;
   useEffect(() => {
     initData();
   }, [initData]);
   const [rolling, setRolling] = useState(false);
   const complete = isComplete(draft);
-  // The daily challenge must draw from the full pool to be fair for everyone.
-  const dailyLoading = mode === "daily" && !dataLoaded;
+  // Seed-shared modes must draw from the full pool to be fair for everyone.
+  const dailyLoading = (mode === "daily" || mode === "challenge" || mode === "duel") && !dataLoaded;
 
   function doRoll() {
     if (rolling || dailyLoading) return;
@@ -83,6 +84,44 @@ export function DraftView() {
             </span>
           </div>
           <FormationSelector value={formationName} onChange={setFormation} locked={filled > 0} />
+
+          {mode === "free" && filled === 0 && (
+            <div>
+              <div className="mb-2 text-[11px] uppercase tracking-wider text-chalk-dim">Draft rules</div>
+              <div className="flex gap-1.5">
+                <button
+                  onClick={() => setBudget(null)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                    budget === null ? "bg-grass text-pitch-900" : "bg-pitch-700 text-chalk-dim hover:text-chalk"
+                  }`}
+                >
+                  Classic
+                </button>
+                <button
+                  onClick={() => setBudget(BUDGET_DEFAULT)}
+                  title="Total squad OVR is capped: every star costs you depth elsewhere"
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium tnum transition-colors ${
+                    budget !== null ? "bg-gold text-pitch-900" : "bg-pitch-700 text-chalk-dim hover:text-chalk"
+                  }`}
+                >
+                  Budget {BUDGET_DEFAULT}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {budget !== null && budgetLeft !== null && (
+            <div className="rounded-xl border border-gold/30 bg-gold/5 px-3 py-2">
+              <div className="flex items-baseline justify-between">
+                <span className="text-[11px] uppercase tracking-wider text-chalk-dim">Budget left</span>
+                <span className="font-display text-lg font-bold tnum text-gold">{budgetLeft}</span>
+              </div>
+              <div className="mt-1 h-1 overflow-hidden rounded-full bg-pitch-700">
+                <div className="h-full rounded-full bg-gold/80 transition-[width] duration-300" style={{ width: `${Math.max(0, (budgetLeft / budget) * 100)}%` }} />
+              </div>
+            </div>
+          )}
+
           <PitchBoard draft={draft} />
           <Meters picks={draft.picks} />
           {complete ? (
@@ -90,7 +129,7 @@ export function DraftView() {
               onClick={simulate}
               className="w-full rounded-full bg-gold px-6 py-3.5 font-display text-base font-bold text-pitch-900 transition-transform duration-300 hover:scale-[1.02]"
             >
-              Play the season →
+              {mode === "gauntlet" ? "Enter the gauntlet →" : "Play the season →"}
             </button>
           ) : (
             <NeedsHint open={open} />
@@ -153,7 +192,18 @@ export function DraftView() {
                 )}
                 {eligible.map((p) => {
                   const slot = open.find((s) => s.category === p.position);
-                  return slot ? <PlayerChip key={p.id} player={p} onClick={() => pick(p, slot.id)} /> : null;
+                  if (!slot) return null;
+                  const affordable =
+                    budget === null || canAfford(budget, draft.picks, draft.formation.slots.length, p.rating.ovr);
+                  return (
+                    <div
+                      key={p.id}
+                      className={affordable ? "" : "pointer-events-none opacity-35"}
+                      title={affordable ? undefined : "Over budget for your remaining slots"}
+                    >
+                      <PlayerChip player={p} onClick={() => pick(p, slot.id)} />
+                    </div>
+                  );
                 })}
               </div>
 

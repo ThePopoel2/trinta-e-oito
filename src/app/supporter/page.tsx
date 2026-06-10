@@ -3,6 +3,7 @@ import { useState } from "react";
 import { validateKey } from "@/lib/license";
 import { getFounder, saveFounder, getTheme, setTheme, ThemeName } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
+import { ClubEditor } from "@/components/ClubEditor";
 
 const CHECKOUT_URL = process.env.NEXT_PUBLIC_CHECKOUT_URL;
 
@@ -96,6 +97,8 @@ export default function SupporterPage() {
           {error && <p className="text-xs text-rust">{error}</p>}
         </section>
       )}
+
+      <ClubEditor />
 
       <section>
         <h2 className="font-display text-lg font-semibold">Themes</h2>

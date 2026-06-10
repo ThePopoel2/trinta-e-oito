@@ -87,10 +87,10 @@ export default function Home() {
             Today&apos;s challenge
           </Link>
           <Link
-            href="/draft"
+            href="/play"
             className="rounded-full border border-pitch-600 bg-pitch-800 px-8 py-3.5 text-base font-semibold text-chalk transition-colors duration-300 hover:border-grass/60"
           >
-            Free play
+            Game modes
           </Link>
         </div>
 

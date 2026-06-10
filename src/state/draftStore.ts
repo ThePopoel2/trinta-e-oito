@@ -3,31 +3,37 @@ import { create } from "zustand";
 import {
   ClubSeason,
   DraftState,
+  GoalEvent,
+  MatchResult,
+  MatchdayResult,
   OpponentTeam,
+  SeasonRun,
   SeedPlayer,
+  Tactic,
   WinTier,
   DEFAULT_PARAMS,
   FORMATIONS,
-  formationByName,
-  newDraft,
-  rollClubSeason,
-  assignPlayer,
-  isComplete,
-  teamStrengthFromDraft,
-  createRng,
-  dailySeed,
-  todayKey,
-  prestigeScore,
-  Tactic,
   applyTactic,
-  SeasonRun,
-  MatchdayResult,
+  assignPlayer,
+  buildTimeline,
+  canAfford,
+  createRng,
   createSeasonRun,
-  playRound,
+  dailySeed,
   finishRun,
+  formationByName,
+  isComplete,
+  newDraft,
+  playRound,
+  prestigeScore,
+  rollClubSeason,
+  simulateMatch,
+  teamStrengthFromDraft,
+  todayKey,
 } from "@/engine";
 import { CURATED_ONLY, loadClubData } from "@/data/clubs";
-import { saveRun, getCareer, saveCareer, getFounder, Career, RunRecord, RunMode, XiSlot } from "./storage";
+import { ChallengePayload } from "@/lib/challenge";
+import { saveRun, getCareer, saveCareer, getFounder, getClub, Career, RunRecord, RunMode, XiSlot } from "./storage";
 
 interface DuelResult {
   tier: WinTier;
@@ -41,6 +47,20 @@ export interface DuelState {
   p2: DuelResult | null;
 }
 
+export interface GauntletRound {
+  oppName: string;
+  match: MatchResult;
+  events: GoalEvent[];
+}
+export interface GauntletState {
+  seed: string;
+  round: number; // completed scalps
+  banked: number;
+  over: boolean;
+  endedBy: "draw" | "loss" | null;
+  current: GauntletRound | null; // round being played/animated
+}
+
 interface DraftStore {
   clubSeasons: ClubSeason[];
   opponentBank: OpponentTeam[];
@@ -49,6 +69,10 @@ interface DraftStore {
   mode: RunMode;
   dailyDate: string | null;
   duel: DuelState | null;
+  challengeGhost: ChallengePayload | null;
+  chSeed: string | null;
+  gauntlet: GauntletState | null;
+  budget: number | null;
   formationName: string;
   draft: DraftState;
   current: ClubSeason | null;
@@ -65,6 +89,11 @@ interface DraftStore {
   continueCareer: () => void;
   startDuel: () => void;
   nextDuelTurn: () => void;
+  startChallenge: (p: ChallengePayload) => void;
+  startGauntlet: () => void;
+  gauntletNext: () => GauntletRound | null;
+  gauntletResolve: () => void;
+  setBudget: (b: number | null) => void;
   setFormation: (name: string) => void;
   setTactic: (t: Tactic) => void;
   roll: () => void;
@@ -80,10 +109,15 @@ interface DraftStore {
 const DEFAULT_FORMATION = FORMATIONS[0].name;
 const freshDraft = (name: string, rerolls = 3) => newDraft(formationByName(name), rerolls);
 
-function rollSeed(mode: RunMode, key: string | null, kind: string, nonce: number): string {
-  return (mode === "daily" || mode === "duel") && key
-    ? `${key}:${kind}:${nonce}`
-    : `${kind}:${nonce}:${Date.now()}`;
+function seedKeyFor(s: Pick<DraftStore, "mode" | "dailyDate" | "duel" | "chSeed" | "gauntlet">): string | null {
+  if (s.mode === "daily") return s.dailyDate;
+  if (s.mode === "duel") return s.duel?.seed ?? null;
+  if (s.mode === "challenge") return s.chSeed;
+  return null;
+}
+
+function rollSeed(key: string | null, kind: string, nonce: number): string {
+  return key ? `${key}:${kind}:${nonce}` : `${kind}:${nonce}:${Date.now()}`;
 }
 
 const cleanSession = {
@@ -94,7 +128,13 @@ const cleanSession = {
   tacticLog: [] as Tactic[],
   resultSaved: false,
   lastRun: null as RunRecord | null,
+  gauntlet: null as GauntletState | null,
+  challengeGhost: null as ChallengePayload | null,
+  chSeed: null as string | null,
+  budget: null as number | null,
 };
+
+const avgStrength = (o: OpponentTeam) => (o.strength.att + o.strength.def) / 2;
 
 export const useDraftStore = create<DraftStore>((set, get) => ({
   clubSeasons: CURATED_ONLY.clubSeasons,
@@ -114,7 +154,7 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
     set({ clubSeasons: data.clubSeasons, opponentBank: data.opponentBank, dataLoaded: true, teamCount: data.clubSeasons.length });
   },
 
-  // Founders get extra rerolls in free play only (daily/duel stay fair, career stays tense).
+  // Founders get extra rerolls in free play only (competitive modes stay fair).
   startFree: () =>
     set({ mode: "free", dailyDate: null, duel: null, draft: freshDraft(get().formationName, getFounder() ? 6 : 3), ...cleanSession }),
 
@@ -126,7 +166,6 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
   continueCareer: () => {
     const c = getCareer();
     if (!c.active || c.picks.length === 0) return;
-    // Squad churn: 3 random players move on; refill their slots via fresh rolls.
     const picks = [...c.picks];
     for (let i = 0; i < 3 && picks.length > 0; i++) picks.splice(Math.floor(Math.random() * picks.length), 1);
     set({
@@ -141,13 +180,7 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
 
   startDuel: () => {
     const seed = `duel:${Date.now()}:${Math.floor(Math.random() * 1e6)}`;
-    set({
-      mode: "duel",
-      dailyDate: null,
-      duel: { seed, turn: 1, p1: null, p2: null },
-      draft: freshDraft(get().formationName),
-      ...cleanSession,
-    });
+    set({ mode: "duel", dailyDate: null, duel: { seed, turn: 1, p1: null, p2: null }, draft: freshDraft(get().formationName), ...cleanSession });
   },
 
   nextDuelTurn: () => {
@@ -156,24 +189,97 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
     set({ duel: { ...duel, turn: 2 }, draft: freshDraft(get().formationName), ...cleanSession });
   },
 
+  startChallenge: (p) =>
+    set({
+      mode: "challenge",
+      dailyDate: null,
+      duel: null,
+      draft: freshDraft(get().formationName),
+      ...cleanSession,
+      challengeGhost: p,
+      chSeed: p.seed,
+      budget: p.budget,
+    }),
+
+  startGauntlet: () => set({ mode: "gauntlet", dailyDate: null, duel: null, draft: freshDraft(get().formationName), ...cleanSession }),
+
+  gauntletNext: () => {
+    const { gauntlet, draft, tactic, opponentBank, clubSeasons } = get();
+    if (!gauntlet || gauntlet.over || gauntlet.current) return gauntlet?.current ?? null;
+    const r = gauntlet.round + 1;
+    const sorted = [...opponentBank].sort((a, b) => avgStrength(b) - avgStrength(a));
+    const pool = sorted.slice(0, Math.max(8, Math.floor(sorted.length * 0.35 / r)));
+    const opp = pool[Math.floor(createRng(`${gauntlet.seed}:pick:${r}`)() * pool.length)];
+    const my = applyTactic(teamStrengthFromDraft(draft.picks), tactic);
+    const match = simulateMatch("you", opp.id, my, opp.strength, DEFAULT_PARAMS, createRng(`${gauntlet.seed}:m:${r}`)());
+    const oppPlayers = clubSeasons.find((c) => c.id === opp.id)?.players ?? [];
+    const events = buildTimeline(match.homeGoals, match.awayGoals, draft.picks.map((p) => p.player), oppPlayers, createRng(`${gauntlet.seed}:tl:${r}`));
+    const current: GauntletRound = { oppName: opp.name, match, events };
+    set({ gauntlet: { ...gauntlet, current } });
+    return current;
+  },
+
+  gauntletResolve: () => {
+    const { gauntlet, draft, formationName, clubSeasons } = get();
+    if (!gauntlet?.current) return;
+    const m = gauntlet.current.match;
+    const won = m.homeGoals > m.awayGoals;
+    if (won) {
+      const round = gauntlet.round + 1;
+      set({ gauntlet: { ...gauntlet, round, banked: gauntlet.banked + round * 50, current: null } });
+      return;
+    }
+    const endedBy = m.homeGoals === m.awayGoals ? "draw" : "loss";
+    const strength = teamStrengthFromDraft(draft.picks);
+    const xi: XiSlot[] = draft.picks.map((p) => {
+      const cs = clubSeasons.find((c) => c.id === p.fromClubSeasonId);
+      return { name: p.player.name, pos: p.player.position, ovr: p.player.rating.ovr, club: p.clubName, season: cs?.seasonLabel ?? `${p.era}s` };
+    });
+    const rec: RunRecord = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      dateKey: todayKey(),
+      mode: "gauntlet",
+      formation: formationName,
+      tier: "NONE",
+      won: gauntlet.round,
+      drawn: endedBy === "draw" ? 1 : 0,
+      lost: endedBy === "loss" ? 1 : 0,
+      points: gauntlet.round * 3,
+      xi,
+      grid: "W".repeat(gauntlet.round) + (endedBy === "draw" ? "D" : "L"),
+      prestige: gauntlet.banked,
+      squadStrength: Math.round((strength.att + strength.def) / 2),
+      seed: gauntlet.seed,
+      ts: Date.now(),
+    };
+    saveRun(rec);
+    set({ gauntlet: { ...gauntlet, over: true, endedBy, current: null }, resultSaved: true, lastRun: rec });
+  },
+
+  setBudget: (b) => {
+    const { draft, mode } = get();
+    if (mode !== "free" || draft.picks.length > 0) return;
+    set({ budget: b });
+  },
+
   setFormation: (name) => {
     if (get().draft.picks.length > 0) return;
-    set({ formationName: name, draft: freshDraft(name), current: null });
+    set({ formationName: name, draft: freshDraft(name, get().draft.rerollsRemaining), current: null });
   },
 
   setTactic: (t) => set({ tactic: t }),
 
   roll: () => {
-    const { rollNonce, mode, dailyDate, duel, clubSeasons } = get();
-    const nonce = rollNonce + 1;
-    const key = mode === "duel" ? duel?.seed ?? null : dailyDate;
-    const cs = rollClubSeason(clubSeasons, createRng(rollSeed(mode, key, "roll", nonce)));
-    set((s) => ({ current: cs, rollNonce: nonce, draft: { ...s.draft, rollsUsed: s.draft.rollsUsed + 1 } }));
+    const s = get();
+    const nonce = s.rollNonce + 1;
+    const cs = rollClubSeason(s.clubSeasons, createRng(rollSeed(seedKeyFor(s), "roll", nonce)));
+    set((st) => ({ current: cs, rollNonce: nonce, draft: { ...st.draft, rollsUsed: st.draft.rollsUsed + 1 } }));
   },
 
   pick: (player, slotId) => {
-    const { draft, current } = get();
+    const { draft, current, budget } = get();
     if (!current) return;
+    if (budget !== null && !canAfford(budget, draft.picks, draft.formation.slots.length, player.rating.ovr)) return;
     set({ draft: assignPlayer(draft, current, player, slotId), current: null });
   },
 
@@ -184,24 +290,29 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
   },
 
   reroll: () => {
-    const { draft, rollNonce, mode, dailyDate, duel, clubSeasons } = get();
-    if (draft.rerollsRemaining <= 0) return;
-    const nonce = rollNonce + 1;
-    const key = mode === "duel" ? duel?.seed ?? null : dailyDate;
-    const cs = rollClubSeason(clubSeasons, createRng(rollSeed(mode, key, "reroll", nonce)));
-    set({ current: cs, rollNonce: nonce, draft: { ...draft, rerollsRemaining: draft.rerollsRemaining - 1 } });
+    const s = get();
+    if (s.draft.rerollsRemaining <= 0) return;
+    const nonce = s.rollNonce + 1;
+    const cs = rollClubSeason(s.clubSeasons, createRng(rollSeed(seedKeyFor(s), "reroll", nonce)));
+    set({ current: cs, rollNonce: nonce, draft: { ...s.draft, rerollsRemaining: s.draft.rerollsRemaining - 1 } });
   },
 
   simulate: () => {
-    const { draft, opponentBank, mode, dailyDate, duel } = get();
+    const { draft, opponentBank, mode, dailyDate, duel, chSeed } = get();
     if (!isComplete(draft)) return;
+    if (mode === "gauntlet") {
+      set({ gauntlet: { seed: `gauntlet:${Date.now()}:${Math.floor(Math.random() * 1e6)}`, round: 0, banked: 0, over: false, endedBy: null, current: null } });
+      return;
+    }
     const seed =
       mode === "daily" && dailyDate
         ? dailySeed(dailyDate)
         : mode === "duel" && duel
         ? duel.seed
+        : mode === "challenge" && chSeed
+        ? chSeed
         : `run:${Date.now()}:${Math.random()}`;
-    set({ run: createSeasonRun("you", "Your XI", opponentBank, seed), tacticLog: [], resultSaved: false, lastRun: null });
+    set({ run: createSeasonRun("you", getClub().name, opponentBank, seed), tacticLog: [], resultSaved: false, lastRun: null });
   },
 
   playNext: () => {
@@ -236,7 +347,7 @@ type Set = (partial: Partial<DraftStore>) => void;
 type Get = () => DraftStore;
 
 function recordResult(set: Set, get: Get): void {
-  const { run, draft, mode, dailyDate, formationName, clubSeasons, resultSaved, duel, tacticLog } = get();
+  const { run, draft, mode, dailyDate, formationName, clubSeasons, resultSaved, duel, budget } = get();
   if (!run || resultSaved || run.matchdays.length < run.schedule.length) return;
 
   const final = finishRun(run);
@@ -273,6 +384,7 @@ function recordResult(set: Set, get: Get): void {
     prestige,
     squadStrength,
     seed: run.seed,
+    budget,
     ts: Date.now(),
   };
   saveRun(rec);
@@ -280,7 +392,7 @@ function recordResult(set: Set, get: Get): void {
   if (mode === "career") {
     const c = getCareer();
     const seasonNo = c.seasons + 1;
-    const gained = prestige * seasonNo; // escalating: season N is worth N×
+    const gained = prestige * seasonNo;
     const alive = final.tier !== "NONE";
     const next: Career = {
       active: alive,
@@ -299,6 +411,5 @@ function recordResult(set: Set, get: Get): void {
     set({ duel: { ...duel, [duel.turn === 1 ? "p1" : "p2"]: result } as DuelState });
   }
 
-  void tacticLog; // recorded implicitly via determinism: (seed, XI, tacticLog) reproduces the run
   set({ resultSaved: true, lastRun: rec });
 }
