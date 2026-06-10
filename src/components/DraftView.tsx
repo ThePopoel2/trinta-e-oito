@@ -223,20 +223,21 @@ export function DraftView() {
                           : "Over budget for your remaining slots"
                       }
                     >
-                      <PlayerChip
-                        player={p}
-                        onClick={cats.length === 1 ? () => pick(p, slotFor(cats[0]).id) : undefined}
-                      />
+                      <PlayerChip player={p} onClick={() => pick(p, slotFor(cats[0]).id)} />
                       {cats.length > 1 && (
-                        <div className="mt-1 flex gap-1.5 pl-1">
-                          <span className="self-center text-[10px] uppercase tracking-wider text-chalk-dim/60">
-                            deploy as
+                        <div className="mt-1.5 flex items-center gap-1.5 pl-1">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-gold">
+                            ↳ deploy as
                           </span>
-                          {cats.map((c) => (
+                          {cats.map((c, i) => (
                             <button
                               key={c}
                               onClick={() => pick(p, slotFor(c).id)}
-                              className="rounded-full bg-pitch-700 px-2.5 py-1 text-[11px] font-semibold text-chalk transition-colors hover:bg-grass hover:text-pitch-900"
+                              className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                                i === 0
+                                  ? "bg-grass/20 text-grass hover:bg-grass hover:text-pitch-900"
+                                  : "bg-pitch-700 text-chalk hover:bg-grass hover:text-pitch-900"
+                              }`}
                             >
                               {c}
                             </button>

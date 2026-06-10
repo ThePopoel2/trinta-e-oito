@@ -14,6 +14,33 @@ function decodePositions(clubSeasons: ClubSeason[]): ClubSeason[] {
   return clubSeasons;
 }
 
+const foldName = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/** Curated squads are hand-set to one position; inherit each player's real
+ * multi-line profile from the open data by (accent-folded) name match. */
+function enrichCurated(curated: ClubSeason[], generated: ClubSeason[]): void {
+  const profile = new Map<string, { positions: Position[]; role?: string }>();
+  for (const cs of generated) {
+    for (const p of cs.players) {
+      if (!p.positions || p.positions.length < 2) continue;
+      const k = foldName(p.name);
+      if (!profile.has(k)) profile.set(k, { positions: p.positions, role: p.role });
+    }
+  }
+  for (const cs of curated) {
+    for (const p of cs.players) {
+      if (p.positions) continue;
+      const prof = profile.get(foldName(p.name));
+      // keep the hand-set season position primary; add his other real lines
+      if (prof && prof.positions.includes(p.position)) {
+        p.positions = [p.position, ...prof.positions.filter((x) => x !== p.position)];
+        p.role = prof.role;
+      }
+    }
+  }
+}
+
 // Dedupe key tolerant to club-name variants ("Inter Milan" vs "Internazionale").
 const ALIAS: Record<string, string> = { intermilan: "internazionale", fcbarcelona: "barcelona" };
 function key(name: string, season: string): string {
@@ -64,6 +91,7 @@ export async function loadClubData(): Promise<ClubData> {
   } catch {
     /* asset missing / offline: fall back to curated only */
   }
+  enrichCurated(REAL_CLUB_SEASONS, generated);
   const curatedKeys = new Set(REAL_CLUB_SEASONS.map((c) => key(c.clubName, c.seasonLabel)));
   const clubSeasons = [
     ...REAL_CLUB_SEASONS,
