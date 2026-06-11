@@ -12,7 +12,7 @@ import { LeagueTable } from "./LeagueTable";
 const STAGE_LABEL: Record<string, string> = { group: "Group stage", qf: "Quarter-final", sf: "Semi-final", final: "The Final" };
 
 export function CupView() {
-  const { cup, cupNext, cupResolve, reset, lastRun, lastNewStickers } = useDraftStore();
+  const { cup, cupNext, cupResolve, startCup, lastRun, lastNewStickers } = useDraftStore();
   const club = useClientValue(getClub, DEFAULT_CLUB);
   const [live, setLive] = useState<CupMatch | null>(null);
   const [intro, setIntro] = useState(false);
@@ -132,9 +132,9 @@ export function CupView() {
           </button>
         ) : cup.over ? (
           <>
-            <Link href="/cup" onClick={reset} className="rounded-full bg-grass px-6 py-2.5 font-semibold text-pitch-900">
+            <button onClick={startCup} className="rounded-full bg-grass px-6 py-2.5 font-semibold text-pitch-900">
               New campaign
-            </Link>
+            </button>
             <Link href="/history" className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk">
               Your stats
             </Link>
