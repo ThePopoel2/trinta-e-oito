@@ -56,7 +56,7 @@ export default function AlmanacPage() {
     const rows: PlayerSeasonRow[] = [];
     for (const cs of clubSeasons) {
       const p = cs.players.find((x) => fold(x.name) === key);
-      if (p) rows.push({ cs, ovr: p.rating.ovr, pos: p.position });
+      if (p) rows.push({ cs, ovr: p.rating.ovr, pos: p.role ?? p.position });
     }
     return rows.sort((a, b) => a.cs.seasonLabel.localeCompare(b.cs.seasonLabel));
   }, [clubSeasons, player]);
@@ -90,7 +90,8 @@ export default function AlmanacPage() {
             {playerSeasons.map((r) => (
               <li key={r.cs.id} className="flex items-center justify-between rounded-lg bg-pitch-850 px-3 py-2 text-sm">
                 <button onClick={() => { setClub(r.cs); setPlayer(null); }} className="truncate text-left hover:text-grass">
-                  {r.cs.clubName} <span className="text-chalk-dim">{r.cs.seasonLabel} · {r.cs.league}</span>
+                  {r.cs.clubName}{" "}
+                  <span className="text-chalk-dim">{r.cs.seasonLabel} · {r.cs.league} · {r.pos}</span>
                 </button>
                 <span className={`font-display font-bold tnum ${ovrTextClass(r.ovr)}`}>{r.ovr}</span>
               </li>
@@ -115,7 +116,7 @@ export default function AlmanacPage() {
               .map((p) => (
                 <li key={p.id} className="flex items-center justify-between rounded-lg bg-pitch-850 px-3 py-2 text-sm">
                   <button onClick={() => { setPlayer(p.name); setClub(null); }} className="truncate text-left hover:text-grass">
-                    {p.name} <span className="text-chalk-dim">{p.position}</span>
+                    {p.name} <span className="text-chalk-dim">{p.role ?? p.position}</span>
                   </button>
                   <span className={`font-display font-bold tnum ${ovrTextClass(p.rating.ovr)}`}>{p.rating.ovr}</span>
                 </li>
