@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/play", 0.8),
     page("/almanac", 0.8),
     ...Object.keys(LEAGUE_SLUGS).map((slug) => page(`/leagues/${slug}`, 0.7)),
+    page("/friends", 0.7),
     page("/weekly", 0.6),
     page("/cup", 0.6),
     page("/gauntlet", 0.6),

@@ -1,17 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { supabaseEnabled, fetchDailyLeaderboard, submitDaily, LeaderRow } from "@/lib/cloud";
+import { supabaseEnabled, fetchDailyLeaderboard, submitDaily, deviceId, LeaderRow } from "@/lib/cloud";
 import { getRuns } from "@/state/storage";
-
-function deviceId(): string {
-  if (typeof window === "undefined") return "";
-  let id = localStorage.getItem("t38.device");
-  if (!id) {
-    id = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    localStorage.setItem("t38.device", id);
-  }
-  return id;
-}
 
 export function CloudLeaderboard({ dateKey }: { dateKey: string }) {
   const [rows, setRows] = useState<LeaderRow[]>([]);

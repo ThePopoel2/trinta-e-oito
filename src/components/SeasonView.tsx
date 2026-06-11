@@ -21,6 +21,8 @@ import {
 import { useDraftStore } from "@/state/draftStore";
 import { getFounder, getClub } from "@/state/storage";
 import { encodeChallenge, ChallengePayload } from "@/lib/challenge";
+import { shareCard } from "@/lib/sharecard";
+import { todayKey } from "@/engine";
 import { playFanfare } from "@/lib/sound";
 import { yourMatchTimeline } from "@/engine";
 import { SITE_URL } from "@/lib/site";
@@ -229,6 +231,32 @@ export function SeasonView() {
     navigator.clipboard?.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
+    });
+  }
+
+  function downloadCard() {
+    if (!final || !run) return;
+    const grid = run.matchdays
+      .map((md) => {
+        const m = md.yourMatch;
+        const h = m.homeId === youId;
+        const w = (h && m.outcome === "home") || (!h && m.outcome === "away");
+        return w ? "W" : m.outcome === "draw" ? "D" : "L";
+      })
+      .join("");
+    void shareCard({
+      draft,
+      clubName: getClub().name,
+      c1: getClub().c1,
+      tier: final.tier,
+      tierLabel: TIER[final.tier].label,
+      won: final.yourRow.won,
+      drawn: final.yourRow.drawn,
+      lost: final.yourRow.lost,
+      points: final.yourRow.points,
+      prestige,
+      grid,
+      dateLabel: todayKey(),
     });
   }
 
@@ -509,6 +537,13 @@ export function SeasonView() {
               className="rounded-full bg-grass px-6 py-2.5 font-semibold text-pitch-900 transition-transform duration-200 hover:scale-[1.03]"
             >
               {copied ? "Copied ✓" : "Share result"}
+            </button>
+            <button
+              onClick={downloadCard}
+              title="Your XI and season as an image, ready for the group chat"
+              className="rounded-full border border-grass/50 bg-pitch-700 px-5 py-2.5 text-sm font-semibold text-chalk transition-transform duration-200 hover:scale-[1.03]"
+            >
+              🖼 Share card
             </button>
             {(mode === "free" || mode === "challenge") && (
               <button

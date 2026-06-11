@@ -7,6 +7,8 @@ import { getDailyResult, getStats, DailyOutcome, Stats } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
 import { GameFlow } from "@/components/GameFlow";
 import { CloudLeaderboard } from "@/components/CloudLeaderboard";
+import { DailyCalendar } from "@/components/DailyCalendar";
+import { currentStreak } from "@/lib/streak";
 
 const TIER_LABEL: Record<WinTier, string> = { PERFECT: "Perfect", INVINCIBLE: "Invincible", CHAMPION: "Champion", NONE: "No title" };
 const TIER_CLS: Record<WinTier, string> = { PERFECT: "text-gold", INVINCIBLE: "text-chalk", CHAMPION: "text-grass", NONE: "text-chalk-dim" };
@@ -36,7 +38,10 @@ export default function DailyPage() {
         {stats && (
           <div className="mt-7 flex justify-center gap-8 font-display tnum">
             <div>
-              <div className="text-3xl text-gold">{stats.dailyStreak}</div>
+              <div className="text-3xl text-gold">
+                {currentStreak(stats.dailyByDate, today) > 0 && "🔥"}
+                {currentStreak(stats.dailyByDate, today)}
+              </div>
               <div className="text-[11px] uppercase tracking-wider text-chalk-dim">day streak</div>
             </div>
             <div>
@@ -45,12 +50,18 @@ export default function DailyPage() {
             </div>
           </div>
         )}
+        {stats && <DailyCalendar byDate={stats.dailyByDate} today={today} />}
         <p className="mt-7 text-sm text-chalk-dim">Come back tomorrow for a new shared challenge.</p>
         <div className="mt-6 flex justify-center gap-2">
           <Link href="/draft" className="rounded-full bg-grass px-5 py-2.5 font-semibold text-pitch-900">Play free mode</Link>
           <Link href="/history" className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk">Your stats</Link>
         </div>
         <CloudLeaderboard dateKey={today} />
+        <p className="mt-4 text-xs text-chalk-dim">
+          <Link href="/friends" className="text-gold underline-offset-2 hover:underline">
+            👥 Set up a friends league →
+          </Link>
+        </p>
       </div>
     );
   }
@@ -65,6 +76,11 @@ export default function DailyPage() {
       </div>
       <GameFlow />
       <CloudLeaderboard dateKey={today} />
+      <p className="mt-4 pb-8 text-center text-xs text-chalk-dim">
+        <Link href="/friends" className="text-gold underline-offset-2 hover:underline">
+          👥 Friends league: private table for your group →
+        </Link>
+      </p>
     </div>
   );
 }
