@@ -9,24 +9,47 @@ const display = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], vari
 const body = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 const DESCRIPTION =
-  "Draft an XI from 35 years of football history, manage it through a 38-game season against the legends, and chase the impossible: 38 wins, 0 draws, 0 losses.";
+  "Free browser football game: draft an XI from 35 years of real football history, manage it through a 38-game season against the legends, and chase the impossible perfect season - 38 wins, 0 draws, 0 losses.";
+
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://trinta-e-oito.vercel.app"),
-  title: { default: "38-0: the unbeaten season", template: "%s · 38-0" },
+  metadataBase: new URL(SITE_URL),
+  title: { default: "38-0: the unbeaten season - free football draft game", template: "%s · 38-0" },
   description: DESCRIPTION,
+  keywords: [
+    "football game", "soccer game", "football draft game", "fantasy football draft",
+    "football simulation", "daily football puzzle", "football history game", "browser football game",
+  ],
+  alternates: { canonical: "/" },
   openGraph: {
     title: "38-0: the unbeaten season",
     description: DESCRIPTION,
     siteName: "38-0",
     type: "website",
     locale: "en",
+    url: "/",
   },
   twitter: {
     card: "summary_large_image",
     title: "38-0: the unbeaten season",
     description: DESCRIPTION,
   },
+};
+
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  name: "38-0: the unbeaten season",
+  url: SITE_URL,
+  description: DESCRIPTION,
+  genre: ["Sports", "Simulation", "Puzzle"],
+  gamePlatform: "Web Browser",
+  applicationCategory: "Game",
+  operatingSystem: "Any",
+  isAccessibleForFree: true,
+  inLanguage: "en",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
 };
 
 export const viewport: Viewport = {
@@ -37,6 +60,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
         <script
           dangerouslySetInnerHTML={{
             __html:
@@ -65,12 +89,28 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
 
         <main className="flex-1">{children}</main>
 
-        <footer className="border-t border-pitch-600/50 px-5 py-6 text-center text-[11px] leading-relaxed text-chalk-dim/70">
-          Names and facts only. No photos, crests, or kits. Not affiliated with any club, league, or
-          person. Ratings are original, computed from public record.{" "}
-          <Link href="/about" className="text-chalk-dim underline-offset-2 hover:text-chalk hover:underline">
-            About &amp; privacy
-          </Link>
+        <footer className="space-y-2 border-t border-pitch-600/50 px-5 py-6 text-center text-[11px] leading-relaxed text-chalk-dim/70">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            {[
+              ["premier-league", "Premier League"],
+              ["la-liga", "La Liga"],
+              ["serie-a", "Serie A"],
+              ["bundesliga", "Bundesliga"],
+              ["ligue-1", "Ligue 1"],
+              ["j1-league", "J1 League"],
+            ].map(([slug, name]) => (
+              <Link key={slug} href={`/leagues/${slug}`} className="hover:text-chalk">
+                {name}
+              </Link>
+            ))}
+          </div>
+          <p>
+            Names and facts only. No photos, crests, or kits. Not affiliated with any club, league, or
+            person. Ratings are original, computed from public record.{" "}
+            <Link href="/about" className="text-chalk-dim underline-offset-2 hover:text-chalk hover:underline">
+              About &amp; privacy
+            </Link>
+          </p>
         </footer>
       </body>
     </html>

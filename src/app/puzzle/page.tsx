@@ -5,6 +5,7 @@ import { useDraftStore } from "@/state/draftStore";
 import { getPuzzleResult, savePuzzleResult, PuzzleOutcome } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
 import { fold } from "@/lib/fold";
+import { SITE_URL } from "@/lib/site";
 
 const MAX_WRONG = 7;
 const START_REVEALED = 3;
@@ -82,7 +83,7 @@ export default function PuzzlePage() {
   function share() {
     const o = prior ?? { won, guesses: won ? wrong + 1 : wrong };
     const squares = o.won ? `${"🟥".repeat(o.guesses - 1)}🟩` : "🟥".repeat(MAX_WRONG);
-    const text = `Guess the XI · ${today}\n${squares}\nplay at trinta-e-oito.vercel.app/puzzle`;
+    const text = `Guess the XI · ${today}\n${squares}\n${SITE_URL}/puzzle`;
     navigator.clipboard?.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);

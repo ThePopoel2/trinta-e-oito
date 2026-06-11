@@ -23,6 +23,7 @@ import { getFounder, getClub } from "@/state/storage";
 import { encodeChallenge, ChallengePayload } from "@/lib/challenge";
 import { playFanfare } from "@/lib/sound";
 import { yourMatchTimeline } from "@/engine";
+import { SITE_URL } from "@/lib/site";
 import { Tracker38, TrackerCell } from "./Tracker38";
 import { LeagueTable } from "./LeagueTable";
 import { LiveMatch } from "./LiveMatch";
@@ -224,7 +225,7 @@ export function SeasonView() {
     });
     const r = final.yourRow;
     const star = getFounder() ? "★ " : "";
-    const text = `${star}38-0: ${final.tier}\n${r.won}W ${r.drawn}D ${r.lost}L · ${r.points} pts · +${prestige} prestige\n${grid.slice(0, 19).join("")}\n${grid.slice(19).join("")}`;
+    const text = `${star}38-0: ${final.tier}\n${r.won}W ${r.drawn}D ${r.lost}L · ${r.points} pts · +${prestige} prestige\n${grid.slice(0, 19).join("")}\n${grid.slice(19).join("")}\n${SITE_URL}`;
     navigator.clipboard?.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
