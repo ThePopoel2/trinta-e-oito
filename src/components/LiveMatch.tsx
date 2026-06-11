@@ -31,11 +31,13 @@ export function LiveMatch({
   const count = shown.length;
   const latest = count > 0 ? shown[count - 1] : null;
 
-  // GOAL lower-third: fires when a new goal lands during live play
+  // GOAL lower-third: fires when a new goal lands during live play.
+  // At full time (skip reveals goals in a batch) the result whistle owns the
+  // audio — otherwise a late opponent consolation mis-colors a win.
   const [banner, setBanner] = useState<GoalEvent | null>(null);
   useEffect(() => {
     if (!latest || clock <= 0) return;
-    playGoal(latest.side === youSide);
+    if (!ft) playGoal(latest.side === youSide);
     const show = setTimeout(() => setBanner(latest), 0);
     const hide = setTimeout(() => setBanner(null), 2050);
     return () => {
@@ -45,9 +47,10 @@ export function LiveMatch({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count]);
 
-  // full-time whistle
+  // full-time whistle, flavored by the result
   useEffect(() => {
-    if (ft) playWhistle();
+    if (ft) playWhistle(youScore > oppScore ? "win" : youScore === oppScore ? "draw" : "loss");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ft]);
 
   const feed: FeedItem[] = [

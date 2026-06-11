@@ -56,10 +56,17 @@ export function playGoal(yours: boolean): void {
   }
 }
 
-export function playWhistle(): void {
+/** Full-time whistle; with a result, follows up with a matching flourish. */
+export function playWhistle(result?: "win" | "draw" | "loss"): void {
   if (!soundEnabled()) return;
   tone(2200, 0, 0.1, "square", 0.04);
   tone(2200, 0.15, 0.28, "square", 0.04);
+  if (result === "win") {
+    [523, 659, 784].forEach((f, i) => tone(f, 0.5 + i * 0.09, 0.16, "triangle", 0.08));
+  } else if (result === "loss") {
+    tone(196, 0.5, 0.2, "sawtooth", 0.05);
+    tone(147, 0.62, 0.26, "sawtooth", 0.045);
+  }
 }
 
 export function playFanfare(): void {
