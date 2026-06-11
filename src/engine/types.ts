@@ -32,8 +32,9 @@ export interface ClubSeason {
 }
 
 export interface FormationSlot {
-  id: string; // "GK1", "DEF1"...
-  category: Position;
+  id: string; // "LB1", "CM2"...
+  category: Position; // line (layout + eligibility)
+  role: string; // the real position: LW, ST, RW, LB, CB, RB, CDM, CM, CAM, LM, RM, LWB, RWB, GK
 }
 
 export interface Formation {

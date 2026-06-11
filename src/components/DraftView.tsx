@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { eligiblePlayers, isComplete, openSlots, canAfford, remainingBudget, linesOf, BUDGET_DEFAULT, Position } from "@/engine";
+import { eligiblePlayers, isComplete, openSlots, canAfford, remainingBudget, linesOf, isNaturalFit, BUDGET_DEFAULT, Position, FormationSlot } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { FormationPicker } from "./FormationPicker";
 import { getFounder } from "@/state/storage";
@@ -203,14 +203,21 @@ export function DraftView() {
                   </p>
                 )}
                 {eligible.map((p) => {
-                  // every line he really played that currently has an open slot
-                  const cats = [...new Set(linesOf(p))].filter((c) => open.some((s) => s.category === c));
-                  if (cats.length === 0) return null;
+                  // every open slot in a line he really played, deduped by role; natural fits first
+                  const lines = new Set(linesOf(p));
+                  const byRole = new Map<string, { slot: FormationSlot; natural: boolean }>();
+                  for (const s of open) {
+                    if (!lines.has(s.category)) continue;
+                    const natural = isNaturalFit(s.role, p);
+                    const existing = byRole.get(s.role);
+                    if (!existing || (natural && !existing.natural)) byRole.set(s.role, { slot: s, natural });
+                  }
+                  const options = [...byRole.values()].sort((a, b) => Number(b.natural) - Number(a.natural));
+                  if (options.length === 0) return null;
                   const overBudget =
                     budget !== null && !canAfford(budget, draft.picks, draft.formation.slots.length, p.rating.ovr);
                   const overRule = weeklyRule?.maxOvr !== undefined && p.rating.ovr > weeklyRule.maxOvr;
                   const affordable = !overBudget && !overRule;
-                  const slotFor = (c: Position) => open.find((s) => s.category === c)!;
                   return (
                     <div
                       key={p.id}
@@ -223,23 +230,23 @@ export function DraftView() {
                           : "Over budget for your remaining slots"
                       }
                     >
-                      <PlayerChip player={p} onClick={() => pick(p, slotFor(cats[0]).id)} />
-                      {cats.length > 1 && (
-                        <div className="mt-1.5 flex items-center gap-1.5 pl-1">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-gold">
-                            ↳ deploy as
-                          </span>
-                          {cats.map((c, i) => (
+                      <PlayerChip player={p} onClick={() => pick(p, options[0].slot.id)} />
+                      {options.length > 1 && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-1">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-gold">↳ deploy at</span>
+                          {options.map(({ slot, natural }) => (
                             <button
-                              key={c}
-                              onClick={() => pick(p, slotFor(c).id)}
-                              className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
-                                i === 0
-                                  ? "bg-grass/20 text-grass hover:bg-grass hover:text-pitch-900"
+                              key={slot.role}
+                              onClick={() => pick(p, slot.id)}
+                              title={natural ? "His real position" : "Playable, off his documented role"}
+                              className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                                natural
+                                  ? "bg-gold/20 text-gold ring-1 ring-gold/50 hover:bg-gold hover:text-pitch-900"
                                   : "bg-pitch-700 text-chalk hover:bg-grass hover:text-pitch-900"
                               }`}
                             >
-                              {c}
+                              {slot.role}
+                              {natural ? " ●" : ""}
                             </button>
                           ))}
                         </div>

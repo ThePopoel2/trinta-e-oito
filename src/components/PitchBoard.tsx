@@ -5,11 +5,11 @@ const LINE_Y: Record<Position, number> = { GK: 90, DEF: 70, MID: 46, FWD: 21 };
 const LINE_ORDER: Position[] = ["GK", "DEF", "MID", "FWD"];
 
 function positions(formation: Formation) {
-  const out: { slotId: string; category: Position; x: number; y: number }[] = [];
+  const out: { slotId: string; role: string; x: number; y: number }[] = [];
   for (const cat of LINE_ORDER) {
     const slots = formation.slots.filter((s) => s.category === cat);
     slots.forEach((s, i) => {
-      out.push({ slotId: s.id, category: cat, x: ((i + 1) / (slots.length + 1)) * 100, y: LINE_Y[cat] });
+      out.push({ slotId: s.id, role: s.role, x: ((i + 1) / (slots.length + 1)) * 100, y: LINE_Y[cat] });
     });
   }
   return out;
@@ -32,7 +32,7 @@ export function PitchBoard({ draft }: { draft: DraftState }) {
       <div className="pointer-events-none absolute left-1/2 top-12 h-1 w-1 -translate-x-1/2 rounded-full bg-grass/25" />
       <div className="pointer-events-none absolute bottom-12 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-grass/25" />
 
-      {slots.map(({ slotId, category, x, y }) => {
+      {slots.map(({ slotId, role, x, y }) => {
         const pick = draft.picks.find((p) => p.slotId === slotId);
         return (
           <div
@@ -55,8 +55,8 @@ export function PitchBoard({ draft }: { draft: DraftState }) {
                 </div>
               </div>
             ) : (
-              <div className="grid h-9 w-9 place-items-center rounded-full border border-dashed border-grass/25 text-[9px] font-medium uppercase tracking-wide text-chalk-dim/60 transition-colors duration-200">
-                {category}
+              <div className="grid h-9 w-9 place-items-center rounded-full border border-dashed border-grass/25 text-[9px] font-bold uppercase tracking-wide text-chalk-dim/70 transition-colors duration-200">
+                {role}
               </div>
             )}
           </div>

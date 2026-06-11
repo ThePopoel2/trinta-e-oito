@@ -1,24 +1,62 @@
 import { ClubSeason, DraftState, Formation, FormationSlot, Position, SeedPlayer, linesOf } from "./types";
 
-function buildFormation(name: string, counts: Record<Position, number>): Formation {
-  const order: Position[] = ["GK", "DEF", "MID", "FWD"];
+/** Build a formation from role-typed lines, left-to-right per line. */
+function f(name: string, lines: [Position, string[]][]): Formation {
   const slots: FormationSlot[] = [];
-  for (const cat of order) {
-    for (let i = 1; i <= counts[cat]; i++) slots.push({ id: `${cat}${i}`, category: cat });
+  const counts: Record<string, number> = {};
+  for (const [category, roles] of lines) {
+    for (const role of roles) {
+      counts[role] = (counts[role] ?? 0) + 1;
+      slots.push({ id: `${role}${counts[role]}`, category, role });
+    }
   }
   return { name, slots };
 }
 
-/** Selectable formations (all 11 outfield+GK). */
+/** Selectable formations with real positions (left to right per line). */
 export const FORMATIONS: Formation[] = [
-  buildFormation("4-3-3", { GK: 1, DEF: 4, MID: 3, FWD: 3 }),
-  buildFormation("4-4-2", { GK: 1, DEF: 4, MID: 4, FWD: 2 }),
-  buildFormation("3-5-2", { GK: 1, DEF: 3, MID: 5, FWD: 2 }),
-  buildFormation("4-2-3-1", { GK: 1, DEF: 4, MID: 5, FWD: 1 }),
-  buildFormation("5-3-2", { GK: 1, DEF: 5, MID: 3, FWD: 2 }),
-  buildFormation("3-4-3", { GK: 1, DEF: 3, MID: 4, FWD: 3 }),
-  buildFormation("5-4-1", { GK: 1, DEF: 5, MID: 4, FWD: 1 }),
+  f("4-3-3", [["GK", ["GK"]], ["DEF", ["LB", "CB", "CB", "RB"]], ["MID", ["CDM", "CM", "CM"]], ["FWD", ["LW", "ST", "RW"]]]),
+  f("4-4-2", [["GK", ["GK"]], ["DEF", ["LB", "CB", "CB", "RB"]], ["MID", ["LM", "CM", "CM", "RM"]], ["FWD", ["ST", "ST"]]]),
+  f("3-5-2", [["GK", ["GK"]], ["DEF", ["CB", "CB", "CB"]], ["MID", ["LWB", "CM", "CDM", "CM", "RWB"]], ["FWD", ["ST", "ST"]]]),
+  f("4-2-3-1", [["GK", ["GK"]], ["DEF", ["LB", "CB", "CB", "RB"]], ["MID", ["LW", "CDM", "CAM", "CDM", "RW"]], ["FWD", ["ST"]]]),
+  f("5-3-2", [["GK", ["GK"]], ["DEF", ["LWB", "CB", "CB", "CB", "RWB"]], ["MID", ["CM", "CDM", "CM"]], ["FWD", ["ST", "ST"]]]),
+  f("3-4-3", [["GK", ["GK"]], ["DEF", ["CB", "CB", "CB"]], ["MID", ["LM", "CM", "CM", "RM"]], ["FWD", ["LW", "ST", "RW"]]]),
+  f("5-4-1", [["GK", ["GK"]], ["DEF", ["LB", "CB", "CB", "CB", "RB"]], ["MID", ["LM", "CM", "CM", "RM"]], ["FWD", ["ST"]]]),
 ];
+
+/** Player role codes that count as a NATURAL fit for each slot role. */
+const NATURAL: Record<string, string[]> = {
+  GK: ["GK"],
+  CB: ["CB"],
+  LB: ["LB", "FB", "WB"],
+  RB: ["RB", "FB", "WB"],
+  LWB: ["WB", "LB", "FB", "LW"],
+  RWB: ["WB", "RB", "FB", "RW"],
+  CDM: ["CDM", "CM"],
+  CM: ["CM", "CDM", "CAM"],
+  CAM: ["CAM", "CM"],
+  LM: ["LW", "W"],
+  RM: ["RW", "W"],
+  LW: ["LW", "W"],
+  RW: ["RW", "W"],
+  ST: ["ST"],
+};
+
+/** Parsed real-position codes from the player's record ("ST/RW" -> [ST, RW]). */
+export function playerRoleCodes(p: SeedPlayer): string[] {
+  return p.role ? p.role.split("/") : [];
+}
+
+/** True when the player's documented positions include this slot's role.
+ * Players without granular data (or without a match) can still occupy any slot
+ * in their line; natural fits are highlighted, not enforced (open data does not
+ * record the side for every player). */
+export function isNaturalFit(slotRole: string, p: SeedPlayer): boolean {
+  const codes = playerRoleCodes(p);
+  if (codes.length === 0) return false;
+  const ok = NATURAL[slotRole] ?? [slotRole];
+  return codes.some((c) => ok.includes(c));
+}
 
 export const FORMATION_433: Formation = FORMATIONS[0];
 

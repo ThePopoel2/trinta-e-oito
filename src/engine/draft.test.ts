@@ -1,12 +1,15 @@
 import { describe, it, expect } from "vitest";
 import {
   FORMATION_433,
+  FORMATIONS,
   newDraft,
   rollClubSeason,
   openSlots,
   eligiblePlayers,
   assignPlayer,
   isComplete,
+  isNaturalFit,
+  playerRoleCodes,
 } from "./draft";
 import { ClubSeason, SeedPlayer } from "./types";
 import { createRng } from "./rng";
@@ -32,6 +35,38 @@ describe("FORMATION_433", () => {
     expect(count("DEF")).toBe(4);
     expect(count("MID")).toBe(3);
     expect(count("FWD")).toBe(3);
+  });
+});
+
+describe("role-typed slots", () => {
+  it("4-3-3 carries real positions left-to-right", () => {
+    expect(FORMATION_433.slots.map((s) => s.role)).toEqual([
+      "GK", "LB", "CB", "CB", "RB", "CDM", "CM", "CM", "LW", "ST", "RW",
+    ]);
+  });
+
+  it("every formation has 11 role-typed slots", () => {
+    for (const f of FORMATIONS) {
+      expect(f.slots).toHaveLength(11);
+      for (const s of f.slots) expect(s.role.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("natural fit follows documented roles, never blocks the line", () => {
+    const winger: SeedPlayer = { id: "w", name: "W", position: "FWD", role: "RW", nationality: "X", rating: { ovr: 85, att: 85, def: 30 } };
+    expect(isNaturalFit("RW", winger)).toBe(true);
+    expect(isNaturalFit("RM", winger)).toBe(true); // wide right in a 4-4-2
+    expect(isNaturalFit("ST", winger)).toBe(false);
+    expect(isNaturalFit("LW", winger)).toBe(false);
+
+    const genericFwd: SeedPlayer = { ...winger, id: "g", role: undefined };
+    expect(playerRoleCodes(genericFwd)).toEqual([]);
+    expect(isNaturalFit("ST", genericFwd)).toBe(false); // no data: nothing highlighted, everything playable
+
+    const fullback: SeedPlayer = { ...winger, id: "fb", position: "DEF", role: "LB" };
+    expect(isNaturalFit("LB", fullback)).toBe(true);
+    expect(isNaturalFit("LWB", fullback)).toBe(true);
+    expect(isNaturalFit("CB", fullback)).toBe(false);
   });
 });
 
