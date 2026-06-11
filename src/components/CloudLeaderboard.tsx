@@ -17,6 +17,7 @@ export function CloudLeaderboard({ dateKey }: { dateKey: string }) {
   const [rows, setRows] = useState<LeaderRow[]>([]);
   const [name, setName] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabaseEnabled) return;
@@ -42,12 +43,17 @@ export function CloudLeaderboard({ dateKey }: { dateKey: string }) {
   async function submit() {
     if (!todayRun || !name.trim()) return;
     localStorage.setItem("t38.name", name.trim());
-    await submitDaily(dateKey, deviceId(), name.trim(), {
+    const err = await submitDaily(dateKey, deviceId(), name.trim(), {
       tier: todayRun.tier,
       points: todayRun.points,
       prestige: todayRun.prestige,
       grid: todayRun.grid,
     });
+    if (err) {
+      setError(`Submit failed: ${err}`);
+      return;
+    }
+    setError(null);
     setSubmitted(true);
     fetchDailyLeaderboard(dateKey).then(setRows);
   }
@@ -72,6 +78,8 @@ export function CloudLeaderboard({ dateKey }: { dateKey: string }) {
           </button>
         </div>
       )}
+
+      {error && <p className="text-center text-xs text-rust">{error}</p>}
 
       <div className="overflow-hidden rounded-2xl border border-pitch-600/60">
         <div className="bg-pitch-800 px-4 py-2 text-[11px] uppercase tracking-wider text-chalk-dim">
