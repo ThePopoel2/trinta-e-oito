@@ -6,6 +6,7 @@ const LINKS: [href: string, label: string][] = [
   ["/daily", "Daily"],
   ["/play", "Play"],
   ["/puzzle", "Puzzle"],
+  ["/friends", "Friends"],
   ["/album", "Album"],
   ["/almanac", "Almanac"],
   ["/history", "Stats"],

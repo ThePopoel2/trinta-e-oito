@@ -80,13 +80,22 @@ export async function leagueCreate(name: string, devId: string, playerName: stri
       if (error.code === "23505") continue; // code collision: roll a new one
       return error.message;
     }
-    const join = await supabase
-      .from("league_members")
-      .upsert({ league_id: data.id, device_id: devId, player_name: playerName }, { onConflict: "league_id,device_id" });
-    if (join.error) return join.error.message;
+    const joinErr = await addMember(data.id, devId, playerName);
+    if (joinErr) return joinErr;
     return data as League;
   }
   return "Could not generate a league code, try again.";
+}
+
+/** Insert membership; an existing membership counts as success (no update
+ * policy needed, so nobody can rewrite other members' names). */
+async function addMember(leagueId: string, devId: string, playerName: string): Promise<string | null> {
+  if (!supabase) return "Cloud is not configured.";
+  const { error } = await supabase
+    .from("league_members")
+    .insert({ league_id: leagueId, device_id: devId, player_name: playerName });
+  if (error && error.code !== "23505") return error.message;
+  return null;
 }
 
 /** Join a league by its 6-character code. */
@@ -99,10 +108,8 @@ export async function leagueJoin(code: string, devId: string, playerName: string
     .maybeSingle();
   if (error) return error.message;
   if (!data) return "No league with that code.";
-  const join = await supabase
-    .from("league_members")
-    .upsert({ league_id: data.id, device_id: devId, player_name: playerName }, { onConflict: "league_id,device_id" });
-  if (join.error) return join.error.message;
+  const joinErr = await addMember(data.id, devId, playerName);
+  if (joinErr) return joinErr;
   return data as League;
 }
 

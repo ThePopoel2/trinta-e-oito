@@ -31,8 +31,9 @@ create policy "read members" on public.league_members for select using (true);
 drop policy if exists "join league" on public.league_members;
 create policy "join league" on public.league_members for insert with check (true);
 
+-- no UPDATE policy on purpose: membership rows are write-once, so nobody can
+-- rewrite another member's name (device ids are readable for standings).
 drop policy if exists "rename self" on public.league_members;
-create policy "rename self" on public.league_members for update using (true) with check (true);
 
 create index if not exists league_members_device on public.league_members (device_id);
 create index if not exists daily_results_device on public.daily_results (device_id, date_key);

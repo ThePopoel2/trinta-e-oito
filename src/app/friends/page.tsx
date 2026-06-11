@@ -37,7 +37,11 @@ function FriendsInner() {
   const [copied, setCopied] = useState(false);
 
   const refresh = useCallback(() => {
-    fetchMyLeagues(deviceId()).then(setLeagues);
+    fetchMyLeagues(deviceId()).then((ls) => {
+      setLeagues(ls);
+      // returning visitors land straight on their table
+      setActive((a) => a ?? ls[0] ?? null);
+    });
   }, []);
 
   useEffect(() => {
@@ -46,6 +50,24 @@ function FriendsInner() {
     refresh();
     return () => clearTimeout(t);
   }, [refresh]);
+
+  // invite links join in one click when a manager name is already saved
+  const [autoJoined, setAutoJoined] = useState(false);
+  useEffect(() => {
+    if (!supabaseEnabled || !joinParam || autoJoined) return;
+    const saved = (localStorage.getItem("t38.name") ?? "").trim();
+    if (!saved) return; // first-timers confirm their name via the form
+    setAutoJoined(true);
+    leagueJoin(joinParam, deviceId(), saved).then((res) => {
+      if (typeof res === "string") {
+        setError(res);
+        return;
+      }
+      setJoinCode("");
+      setLeagues((ls) => (ls.some((l) => l.id === res.id) ? ls : [...ls, res]));
+      setActive(res);
+    });
+  }, [joinParam, autoJoined]);
 
   useEffect(() => {
     if (!active) return;
@@ -233,6 +255,10 @@ function FriendsInner() {
           automatically. Play today&apos;s <Link href="/daily" className="text-grass underline-offset-2 hover:underline">Liga do Dia</Link> to put points on the board.
         </p>
       )}
+      <p className="text-center text-[10px] leading-relaxed text-chalk-dim/50">
+        No accounts: leagues and results live per device. Play your dailies on the device you
+        joined with — joining from a second device adds a separate entry.
+      </p>
     </div>
   );
 }
