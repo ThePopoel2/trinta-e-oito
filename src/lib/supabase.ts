@@ -1,7 +1,17 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+/** Tolerate copy-paste extras: strip any path/trailing slash down to the origin. */
+function normalizeUrl(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  try {
+    return new URL(raw.trim()).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+const url = normalizeUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
 /** True only when both env vars are present. The whole app works without these;
  * the cloud leaderboard simply stays off until you add a Supabase project. */
