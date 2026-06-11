@@ -338,7 +338,7 @@ export function SeasonView() {
           <div className="text-[11px] uppercase tracking-[0.3em] text-chalk-dim">Full season</div>
           <div className="relative">
             {final.tier !== "NONE" && <div aria-hidden className={`bloom opacity-30 ${tier.cls}`} />}
-            <div className={`title-card relative mt-2 font-display text-6xl font-bold tracking-tight ${tier.cls}`}>
+            <div className={`title-card relative mt-2 font-poster text-7xl uppercase leading-none tracking-wide ${tier.cls}`}>
               {tier.label}
             </div>
           </div>

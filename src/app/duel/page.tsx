@@ -35,7 +35,7 @@ export default function DuelPage() {
     return (
       <div className="mx-auto max-w-md px-5 py-14 text-center">
         <p className="text-[11px] uppercase tracking-[0.3em] text-grass">Duel result</p>
-        <h1 className="mt-3 font-display text-4xl font-bold">
+        <h1 className="mt-3 font-poster text-5xl uppercase leading-none tracking-wide">
           {winner === 0 ? "Dead heat" : `Player ${winner} wins`}
         </h1>
         <div className="mt-7 grid grid-cols-2 gap-3">

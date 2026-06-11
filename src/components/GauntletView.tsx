@@ -75,7 +75,7 @@ export function GauntletView() {
           <div className="text-[11px] uppercase tracking-[0.3em] text-chalk-dim">
             {gauntlet.endedBy === "draw" ? "Held to a draw" : "Beaten"}
           </div>
-          <div className="title-card mt-2 font-display text-5xl font-bold tracking-tight text-chalk">
+          <div className="title-card mt-2 font-poster text-6xl uppercase leading-none tracking-wide text-chalk">
             {gauntlet.round} scalp{gauntlet.round === 1 ? "" : "s"}
           </div>
           <div className="mt-3 font-display text-2xl font-bold tnum text-gold">

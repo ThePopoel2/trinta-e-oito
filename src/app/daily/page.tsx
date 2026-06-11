@@ -31,7 +31,7 @@ export default function DailyPage() {
       <div className="mx-auto max-w-md px-5 py-14 text-center">
         <p className="text-[11px] uppercase tracking-[0.3em] text-grass">Liga do Dia · {today}</p>
         <h1 className="mt-3 font-display text-3xl font-bold">Today is done</h1>
-        <div className={`mt-4 font-display text-5xl font-bold ${TIER_CLS[played.tier]}`}>{TIER_LABEL[played.tier]}</div>
+        <div className={`mt-4 font-poster text-6xl uppercase leading-none tracking-wide ${TIER_CLS[played.tier]}`}>{TIER_LABEL[played.tier]}</div>
         <div className="mt-1 font-display tnum text-chalk-dim">
           {played.won}W · {played.drawn}D · {played.lost}L · {played.points} pts
         </div>

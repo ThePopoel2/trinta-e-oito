@@ -21,7 +21,9 @@ Strategy: **Committed** — a deep pitch-green surface carries the product; emer
 ```
 
 ## Typography
-- Display + numerals: **Space Grotesk** (700/500). Used for the 38-0 wordmark, scorelines, table figures, big stats. Tabular numerals for anything that aligns in columns.
+Three tiers, strict roles:
+- Poster: **Anton** (`font-poster`) — the scoreboard/headline voice. ONLY: masthead wordmark, home hero "38–0", live-match scoreline, tier reveals (PERFECT / OUT / scalps / duel verdicts). Uppercase, tracking-wide, leading ≤1. Never UI labels, buttons, or table data.
+- Display + data numerals: **Space Grotesk** (700/500, `font-display`) — table figures, stats, chips, section headings. Tabular numerals (`tnum`) for anything that aligns in columns.
 - Body / UI: **Inter** (400/500/600).
 - Hierarchy by scale + weight; ratio ≥1.25 between steps. Numbers are the largest things on most screens.
 
@@ -29,6 +31,11 @@ Strategy: **Committed** — a deep pitch-green surface carries the product; emer
 - Flat, hairline-bordered panels over the pitch-900 base; elevation via subtle lightness steps (pitch-800/700), not heavy shadow. One faint top sheen on hero surfaces, never glassmorphism.
 - The draft uses a real vertical **pitch board** (slots positioned in formation shape), not stacked rows. No identical card grids. No side-stripe borders. No gradient text.
 - Rhythm: vary spacing; tight clusters for data, generous air around hero numbers.
+
+## Navigation
+- Phones (<640px): fixed **bottom tab bar** (Daily / Play / Puzzle / Friends / Stats), 24px stroke icons + 10px labels, active = grass with a top indicator bar, safe-area-inset padded. The native football-app pattern (FotMob/Sofascore class).
+- ≥640px: top masthead nav. Masthead lockup is the poster-voice "38–0" plus a tracking-wide microline.
+- The home front page leads with a **featured fixture card** for the Daily (gold-framed, kickoff CTA), not generic buttons.
 
 ## Motion
 - Ease-out-expo / quart only. No bounce. Reveal scorelines and tracker cells with quick opacity+transform; never animate layout props.

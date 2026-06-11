@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, Inter } from "next/font/google";
+import { Space_Grotesk, Inter, Anton } from "next/font/google";
 import Link from "next/link";
 import { NavLinks } from "@/components/NavLinks";
+import { BottomNav } from "@/components/BottomNav";
 import { SoundToggle } from "@/components/SoundToggle";
 import "./globals.css";
 
 const display = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-space" });
 const body = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const poster = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton" });
 
 const DESCRIPTION =
   "Free browser football game: draft an XI from 35 years of real football history, manage it through a 38-game season against the legends, and chase the impossible perfect season - 38 wins, 0 draws, 0 losses.";
@@ -58,11 +60,12 @@ const JSON_LD = {
 
 export const viewport: Viewport = {
   themeColor: "#0c2018",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${poster.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
         <script
@@ -71,13 +74,20 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               "try{var t=localStorage.getItem('t38.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}",
           }}
         />
-        <header className="sticky top-0 z-20 border-b border-pitch-600/60 bg-pitch-900/80 backdrop-blur">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
-            <Link href="/" className="font-display text-lg font-bold tracking-tight tnum">
-              38<span className="text-gold">·</span>0
+        <header className="sticky top-0 z-20 border-b border-pitch-600/60 bg-pitch-900/85 backdrop-blur">
+          <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-2.5">
+            <Link href="/" className="group flex items-baseline gap-2">
+              <span className="font-poster text-2xl leading-none tracking-wide text-chalk">
+                38<span className="text-gold">–</span>0
+              </span>
+              <span className="hidden text-[9px] uppercase tracking-[0.3em] text-chalk-dim/60 md:inline">
+                the unbeaten season
+              </span>
             </Link>
             <div className="flex items-center gap-3 sm:gap-4">
-              <NavLinks />
+              <div className="hidden sm:block">
+                <NavLinks />
+              </div>
               <SoundToggle />
               <Link
                 href="/supporter"
@@ -92,6 +102,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </header>
 
         <main className="flex-1">{children}</main>
+
+        <BottomNav />
 
         <footer className="space-y-2 border-t border-pitch-600/50 px-5 py-6 text-center text-[11px] leading-relaxed text-chalk-dim/70">
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">

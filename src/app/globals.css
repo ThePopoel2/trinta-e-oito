@@ -16,6 +16,9 @@
 
   --font-display: var(--font-space), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* poster: the scoreboard/headline voice — hero numbers, tier reveals,
+     masthead. Never UI labels, buttons, or table data. */
+  --font-poster: var(--font-anton), var(--font-space), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -86,6 +89,12 @@ html[data-theme="golden"] {
   ::selection {
     background: var(--color-grass);
     color: oklch(0.15 0.02 162);
+  }
+  /* room for the fixed bottom tab bar on phones (incl. iOS home indicator) */
+  @media (max-width: 639px) {
+    body {
+      padding-bottom: calc(3.75rem + env(safe-area-inset-bottom));
+    }
   }
 }
 

@@ -112,11 +112,11 @@ export function LiveMatch({
         {/* scoreboard */}
         <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
           <div className="truncate text-right font-display text-lg font-semibold">{youName}</div>
-          <div className="font-display text-5xl font-bold tnum">
+          <div className="font-poster text-6xl leading-none tracking-wide tnum">
             <span key={`y${youScore}`} className={`score-flash inline-block ${youScore > oppScore ? "text-grass" : ""}`}>
               {youScore}
             </span>
-            <span className="mx-1.5 text-pitch-600">–</span>
+            <span className="mx-2 text-pitch-600">–</span>
             <span key={`o${oppScore}`} className={`score-flash inline-block ${oppScore > youScore ? "text-rust" : ""}`}>
               {oppScore}
             </span>

@@ -83,8 +83,8 @@ export function CupView() {
           <div className="text-[11px] uppercase tracking-[0.3em] text-chalk-dim">
             {cup.won ? "Continental champions" : `Knocked out in ${cup.outAt}`}
           </div>
-          <div className={`title-card relative mt-2 font-display text-5xl font-bold tracking-tight ${cup.won ? "text-gold" : "text-chalk"}`}>
-            {cup.won ? "🏆 WINNERS" : "OUT"}
+          <div className={`title-card relative mt-2 font-poster text-6xl uppercase leading-none tracking-wide ${cup.won ? "text-gold" : "text-chalk"}`}>
+            {cup.won ? "🏆 Winners" : "Out"}
           </div>
           {cup.pens && (
             <p className="mt-2 text-sm text-chalk-dim">

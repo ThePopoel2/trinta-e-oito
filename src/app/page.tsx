@@ -55,18 +55,18 @@ export default function Home() {
         <div className="absolute -right-32 -top-44 h-[65vh] w-[42rem] -rotate-[16deg] bg-[linear-gradient(164deg,oklch(0.86_0.07_162/0.11),transparent_56%)] blur-2xl" />
       </div>
 
-      <section className="flex flex-col items-center pt-20 pb-14 text-center sm:pt-28">
+      <section className="flex flex-col items-center pt-16 pb-14 text-center sm:pt-24">
         <p className="reveal chip-skew bg-grass text-pitch-900">
           <span>Draft · Manage · Go unbeaten</span>
         </p>
 
-        <h1 className="mt-6 font-display text-[clamp(4.5rem,22vw,12rem)] font-bold leading-[0.82] tracking-tighter tnum">
+        <h1 className="mt-6 font-poster text-[clamp(5rem,24vw,13rem)] leading-[0.92] tracking-wide tnum">
           <span className="reveal inline-block" style={{ animationDelay: "120ms" }}>
             38
           </span>
           <span
             aria-hidden
-            className="draw-bar mx-[0.06em] inline-block h-[0.11em] w-[0.5em] rounded-[0.02em] bg-gold align-[0.31em]"
+            className="draw-bar mx-[0.07em] inline-block h-[0.09em] w-[0.46em] rounded-[0.02em] bg-gold align-[0.33em]"
           />
           <span className="reveal inline-block" style={{ animationDelay: "320ms" }}>
             0
@@ -74,25 +74,47 @@ export default function Home() {
           <span className="sr-only">to</span>
         </h1>
 
-        <p className="reveal mt-8 max-w-xl text-balance text-lg text-chalk-dim" style={{ animationDelay: "430ms" }}>
+        <p className="reveal mt-7 max-w-xl text-balance text-lg text-chalk-dim" style={{ animationDelay: "430ms" }}>
           Build an XI from thirty-five years of football history, then manage it through a full
           38-game season against the legends. One draw and perfection is gone for good.
         </p>
 
-        <div className="reveal mt-10 flex flex-wrap items-center justify-center gap-3" style={{ animationDelay: "520ms" }}>
-          <Link
-            href="/daily"
-            className="rounded-full bg-gold px-8 py-3.5 text-base font-semibold text-pitch-900 transition-transform duration-300 hover:scale-[1.04]"
-          >
-            Today&apos;s challenge
-          </Link>
-          <Link
-            href="/play"
-            className="rounded-full border border-pitch-600 bg-pitch-800 px-8 py-3.5 text-base font-semibold text-chalk transition-colors duration-300 hover:border-grass/60"
-          >
-            Game modes
-          </Link>
-        </div>
+        {/* featured fixture: today's shared challenge, front and center */}
+        <Link
+          href="/daily"
+          className="reveal group mt-10 block w-full max-w-md overflow-hidden rounded-2xl border border-gold/35 bg-pitch-850 text-left transition-colors duration-300 hover:border-gold/70"
+          style={{ animationDelay: "520ms" }}
+        >
+          <div className="flex items-center justify-between border-b border-pitch-700/60 px-5 py-2.5">
+            <span className="chip-skew bg-gold text-pitch-900">
+              <span>Liga do Dia</span>
+            </span>
+            <span className="text-[10px] uppercase tracking-[0.2em] text-chalk-dim/70">
+              one attempt · today
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-4 px-5 py-4">
+            <div className="min-w-0">
+              <div className="font-poster text-2xl uppercase leading-tight tracking-wide">
+                Your XI <span className="text-chalk-dim/50">v</span> History
+              </div>
+              <p className="mt-1 text-xs text-chalk-dim">
+                Everyone gets the same dice today. Top the global table.
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-pitch-900 transition-transform duration-300 group-hover:scale-[1.05]">
+              Kick off →
+            </span>
+          </div>
+        </Link>
+
+        <Link
+          href="/play"
+          className="reveal mt-4 text-sm text-chalk-dim underline-offset-4 hover:text-chalk hover:underline"
+          style={{ animationDelay: "600ms" }}
+        >
+          All nine game modes →
+        </Link>
 
         <HomeStats />
 
