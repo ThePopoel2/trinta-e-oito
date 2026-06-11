@@ -8,7 +8,7 @@ const LINKS: [href: string, label: string][] = [
   ["/puzzle", "Puzzle"],
   ["/friends", "Friends"],
   ["/album", "Album"],
-  ["/almanac", "Almanac"],
+  ["/records", "Records"],
   ["/history", "Stats"],
 ];
 

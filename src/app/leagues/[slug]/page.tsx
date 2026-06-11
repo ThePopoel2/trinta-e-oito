@@ -66,8 +66,8 @@ export default async function LeaguePage({ params }: { params: Promise<{ slug: s
         <Link href="/draft" className="rounded-full bg-grass px-5 py-2.5 text-sm font-semibold text-pitch-900">
           Draft now
         </Link>
-        <Link href="/almanac" className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk">
-          Browse the almanac
+        <Link href="/records" className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk">
+          Browse the record book
         </Link>
       </div>
 

@@ -11,7 +11,7 @@ interface PlayerSeasonRow {
   pos: string;
 }
 
-export default function AlmanacPage() {
+export default function RecordBookPage() {
   const { clubSeasons, dataLoaded, teamCount, initData } = useDraftStore();
   const [q, setQ] = useState("");
   const [player, setPlayer] = useState<string | null>(null);
@@ -63,7 +63,7 @@ export default function AlmanacPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-5 py-8">
-      <h1 className="font-display text-2xl font-bold">Almanac</h1>
+      <h1 className="font-display text-2xl font-bold">The Record Book</h1>
       <p className="mt-1 text-sm text-chalk-dim">
         {dataLoaded ? `${teamCount.toLocaleString()} club-seasons, every squad searchable.` : "Loading the record book…"}
       </p>
