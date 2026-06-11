@@ -35,6 +35,10 @@ export const metadata: Metadata = {
     title: "38-0: the unbeaten season",
     description: DESCRIPTION,
   },
+  // paste the Search Console HTML-tag code into this Vercel env var to verify
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 const JSON_LD = {
