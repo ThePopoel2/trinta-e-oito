@@ -1,4 +1,5 @@
 import { DraftState, Formation, Position } from "@/engine";
+import { flagOf } from "@/lib/flags";
 import { ovrTextClass } from "./tokens";
 
 const LINE_Y: Record<Position, number> = { GK: 90, DEF: 70, MID: 46, FWD: 21 };
@@ -43,6 +44,9 @@ export function PitchBoard({ draft }: { draft: DraftState }) {
             {pick ? (
               <div className="pop w-full rounded-lg border border-grass/40 bg-pitch-800/95 px-1.5 py-1 shadow-[0_2px_12px_oklch(0.1_0.02_162/0.5)]">
                 <div className="flex items-center justify-center gap-1">
+                  {flagOf(pick.player.nationality) && (
+                    <span className="text-[10px] leading-none">{flagOf(pick.player.nationality)}</span>
+                  )}
                   <span className="truncate text-[11px] font-semibold leading-tight text-chalk">
                     {pick.player.name.split(" ").slice(-1)[0]}
                   </span>

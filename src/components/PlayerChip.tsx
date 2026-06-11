@@ -1,7 +1,9 @@
 import { SeedPlayer } from "@/engine";
+import { flagOf } from "@/lib/flags";
 import { ovrRingClass, ovrTextClass } from "./tokens";
 
 export function PlayerChip({ player, onClick }: { player: SeedPlayer; onClick?: () => void }) {
+  const flag = flagOf(player.nationality);
   return (
     <button
       onClick={onClick}
@@ -9,8 +11,9 @@ export function PlayerChip({ player, onClick }: { player: SeedPlayer; onClick?: 
     >
       <span className="min-w-0">
         <span className="block truncate text-sm font-semibold text-chalk">{player.name}</span>
-        <span className="block text-xs text-chalk-dim">
-          {player.role ?? player.position} · {player.nationality}
+        <span className="block truncate text-xs text-chalk-dim">
+          {player.role ?? player.position} · {flag && <span className="mr-0.5">{flag}</span>}
+          {player.nationality}
         </span>
       </span>
       <span

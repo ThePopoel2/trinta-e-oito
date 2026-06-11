@@ -9,6 +9,7 @@ const FOUNDER_COLORS = [...FREE_COLORS, "#A855F7", "#F97316", "#14B8A6", "#EC489
 
 export function ClubEditor() {
   const [tick, setTick] = useState(0);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
   const club = useClientValue(getClub, DEFAULT_CLUB, [tick]);
   const founder = useClientValue(() => Boolean(getFounder()), false, [tick]);
   const colors = founder ? FOUNDER_COLORS : FREE_COLORS;
@@ -29,9 +30,18 @@ export function ClubEditor() {
       <div className="mt-4 flex items-center gap-3 rounded-xl border border-pitch-600/60 bg-pitch-850 p-4">
         <ClubBadge shape={club.badge} c1={club.c1} c2={club.c2} size={34} />
         <input
-          value={club.name}
-          onChange={(e) => update({ name: e.target.value.slice(0, 22) || "Your XI" })}
+          value={nameDraft ?? club.name}
+          onChange={(e) => {
+            const v = e.target.value.slice(0, 22);
+            setNameDraft(v);
+            saveClub({ ...getClub(), name: v.trim() || "Your XI" });
+          }}
+          onBlur={() => {
+            setNameDraft(null);
+            setTick((t) => t + 1);
+          }}
           maxLength={22}
+          placeholder="Your XI"
           className="min-w-0 flex-1 rounded-lg bg-pitch-700 px-3 py-2 font-display text-base font-semibold text-chalk outline-none ring-1 ring-pitch-600 focus:ring-grass/60"
         />
       </div>
