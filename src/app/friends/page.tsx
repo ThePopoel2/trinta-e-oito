@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { todayKey } from "@/engine";
@@ -52,12 +52,12 @@ function FriendsInner() {
   }, [refresh]);
 
   // invite links join in one click when a manager name is already saved
-  const [autoJoined, setAutoJoined] = useState(false);
+  const autoJoined = useRef(false);
   useEffect(() => {
-    if (!supabaseEnabled || !joinParam || autoJoined) return;
+    if (!supabaseEnabled || !joinParam || autoJoined.current) return;
     const saved = (localStorage.getItem("t38.name") ?? "").trim();
     if (!saved) return; // first-timers confirm their name via the form
-    setAutoJoined(true);
+    autoJoined.current = true;
     leagueJoin(joinParam, deviceId(), saved).then((res) => {
       if (typeof res === "string") {
         setError(res);
@@ -67,7 +67,7 @@ function FriendsInner() {
       setLeagues((ls) => (ls.some((l) => l.id === res.id) ? ls : [...ls, res]));
       setActive(res);
     });
-  }, [joinParam, autoJoined]);
+  }, [joinParam]);
 
   useEffect(() => {
     if (!active) return;
