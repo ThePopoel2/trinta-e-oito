@@ -116,7 +116,7 @@ describe("season engine determinism (the verifier contract)", () => {
     const b = play();
     expect(a.yourRow).toEqual(b.yourRow);
     expect(a.tier).toBe(b.tier);
-    expect(a.results).toEqual(b.results);
+    expect(a.standings).toEqual(b.standings);
   });
 });
 
@@ -190,7 +190,7 @@ describe("replay buttons restart the same mode (the cup replay bug)", () => {
 describe("weekly rules are enforced by the store", () => {
   it("rejects picks above the OVR cap", () => {
     const store = useDraftStore;
-    store.getState().startWeekly("2026-W24", { label: "Cap", desc: "", maxOvr: 85 });
+    store.getState().startWeekly("2026-W24", { id: "test-cap", label: "Cap", desc: "", maxOvr: 85 });
     store.getState().confirmFormation(true);
     const gkSlot = store.getState().draft.formation.slots[0];
     const squad = squadFor(["GK"]);
