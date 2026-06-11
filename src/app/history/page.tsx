@@ -4,6 +4,7 @@ import Link from "next/link";
 import { WinTier } from "@/engine";
 import { getRuns, getStats, clearAll, RunRecord, EMPTY_STATS } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
+import { SyncPanel } from "@/components/SyncPanel";
 
 const TIER_LABEL: Record<WinTier, string> = { PERFECT: "Perfect", INVINCIBLE: "Invincible", CHAMPION: "Champion", NONE: "—" };
 const TIER_CLS: Record<WinTier, string> = { PERFECT: "text-gold", INVINCIBLE: "text-chalk", CHAMPION: "text-grass", NONE: "text-chalk-dim" };
@@ -116,6 +117,8 @@ export default function HistoryPage() {
           </ul>
         </>
       )}
+
+      <SyncPanel onMerged={() => setTick((t) => t + 1)} />
     </div>
   );
 }

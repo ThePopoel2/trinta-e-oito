@@ -160,6 +160,38 @@ export async function fetchLeagueStandings(leagueId: string, sinceKey: string): 
   return [...agg.values()].sort((a, b) => b.prestige - a.prestige);
 }
 
+/* ---------------- device transfer ---------------- */
+
+function transferCode(): string {
+  let c = "";
+  for (let i = 0; i < 8; i++) c += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  return `${c.slice(0, 4)}-${c.slice(4)}`;
+}
+
+/** Upload a save snapshot under a fresh single-use code (15-minute validity). */
+export async function pushTransfer(payload: unknown): Promise<{ code: string } | string> {
+  if (!supabase) return "Cloud is not configured.";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const code = transferCode();
+    const { error } = await supabase.from("sync_codes").insert({ code, payload });
+    if (!error) return { code };
+    if (error.code !== "23505") return error.message;
+  }
+  return "Could not generate a code, try again.";
+}
+
+/** Download (and burn) a transfer code. Returns the snapshot or an error. */
+export async function pullTransfer(code: string): Promise<unknown | string> {
+  if (!supabase) return "Cloud is not configured.";
+  const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const withDash = `${clean.slice(0, 4)}-${clean.slice(4)}`;
+  const { data, error } = await supabase.from("sync_codes").select("payload").eq("code", withDash).maybeSingle();
+  if (error) return error.message;
+  if (!data) return "Code not found or expired (codes last 15 minutes).";
+  await supabase.from("sync_codes").delete().eq("code", withDash); // single use
+  return data.payload;
+}
+
 /** Top results for a given day, by prestige. Empty if cloud is disabled. */
 export async function fetchDailyLeaderboard(dateKey: string, limit = 50): Promise<LeaderRow[]> {
   if (!supabase) return [];
