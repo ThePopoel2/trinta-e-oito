@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ClubSeason } from "@/engine";
 import { fold } from "@/lib/fold";
+import { displayName } from "@/lib/displayName";
 
 let cache: ClubSeason[] | null = null;
 
@@ -61,7 +62,7 @@ export function playersBySlug(): Map<string, CareerStint[]> {
   for (const list of players.values()) {
     list.sort((a, b) => a.cs.seasonLabel.localeCompare(b.cs.seasonLabel));
     const accented = list.map((s) => s.display).sort((a, b) => b.normalize("NFD").length - a.normalize("NFD").length)[0];
-    for (const s of list) s.display = accented;
+    for (const s of list) s.display = displayName(accented);
   }
   return players;
 }

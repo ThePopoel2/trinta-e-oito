@@ -4,6 +4,7 @@ import { aggregateStrength } from "@/engine";
 import { allClubSeasons, clubSlug, seasonsByLeague } from "@/lib/clubdata";
 import { LEAGUE_SLUGS } from "@/lib/leagues";
 import { SITE_URL } from "@/lib/site";
+import { displayName } from "@/lib/displayName";
 import { ovrTextClass } from "@/components/tokens";
 
 export const dynamic = "force-static";
@@ -100,7 +101,8 @@ export default async function LeagueSeasonPage({ params }: { params: Promise<{ s
                 </td>
                 <td className="py-1.5 text-center font-display tnum text-grass">{str}</td>
                 <td className="truncate px-3 py-1.5 text-right text-chalk-dim">
-                  {best.name} <span className={`font-display tnum ${ovrTextClass(best.rating.ovr)}`}>{best.rating.ovr}</span>
+                  {displayName(best.name)}{" "}
+                  <span className={`font-display tnum ${ovrTextClass(best.rating.ovr)}`}>{best.rating.ovr}</span>
                 </td>
               </tr>
             ))}

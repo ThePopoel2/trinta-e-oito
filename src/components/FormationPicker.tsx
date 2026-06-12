@@ -45,7 +45,7 @@ export function FormationPicker() {
         It decides which positions you draft for. Locked once your first player signs.
       </p>
 
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-5 grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3">
         {FORMATIONS.map((f) => {
           const active = f.name === formationName;
           return (

@@ -4,6 +4,7 @@ import { ClubSeason } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { ovrTextClass } from "@/components/tokens";
 import { fold } from "@/lib/fold";
+import { displayName } from "@/lib/displayName";
 
 interface PlayerSeasonRow {
   cs: ClubSeason;
@@ -85,7 +86,7 @@ export default function RecordBookPage() {
           <button onClick={() => setPlayer(null)} className="text-xs text-chalk-dim hover:text-chalk">
             ← back to results
           </button>
-          <h2 className="mt-1 font-display text-xl font-bold">{player}</h2>
+          <h2 className="mt-1 font-display text-xl font-bold">{displayName(player)}</h2>
           <ul className="mt-3 space-y-1">
             {playerSeasons.map((r) => (
               <li key={r.cs.id} className="flex items-center justify-between rounded-lg bg-pitch-850 px-3 py-2 text-sm">
@@ -116,7 +117,7 @@ export default function RecordBookPage() {
               .map((p) => (
                 <li key={p.id} className="flex items-center justify-between rounded-lg bg-pitch-850 px-3 py-2 text-sm">
                   <button onClick={() => { setPlayer(p.name); setClub(null); }} className="truncate text-left hover:text-grass">
-                    {p.name} <span className="text-chalk-dim">{p.role ?? p.position}</span>
+                    {displayName(p.name)} <span className="text-chalk-dim">{p.role ?? p.position}</span>
                   </button>
                   <span className={`font-display font-bold tnum ${ovrTextClass(p.rating.ovr)}`}>{p.rating.ovr}</span>
                 </li>
@@ -138,7 +139,7 @@ export default function RecordBookPage() {
                       onClick={() => setPlayer(e.display)}
                       className="flex w-full items-center justify-between rounded-lg bg-pitch-850 px-3 py-2 text-sm hover:bg-pitch-800"
                     >
-                      <span className="truncate">{e.display}</span>
+                      <span className="truncate">{displayName(e.display)}</span>
                       <span className="shrink-0 text-chalk-dim">
                         {e.seasons} season{e.seasons === 1 ? "" : "s"} · peak{" "}
                         <span className={`font-display font-bold tnum ${ovrTextClass(e.peak)}`}>{e.peak}</span>

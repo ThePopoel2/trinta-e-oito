@@ -4,6 +4,7 @@ import { aggregateStrength } from "@/engine";
 import { clubsBySlug } from "@/lib/clubdata";
 import { LEAGUE_SLUGS } from "@/lib/leagues";
 import { SITE_URL } from "@/lib/site";
+import { displayName } from "@/lib/displayName";
 import { ovrTextClass } from "@/components/tokens";
 
 export const dynamic = "force-static";
@@ -111,7 +112,7 @@ export default async function ClubPage({ params }: { params: Promise<{ slug: str
         {legends.map(([player, e]) => (
           <li key={player} className="flex items-center justify-between rounded-lg bg-pitch-850 px-3 py-2 text-sm">
             <span className="truncate">
-              <span className="font-semibold">{player}</span>{" "}
+              <span className="font-semibold">{displayName(player)}</span>{" "}
               <span className="text-chalk-dim">{e.season}</span>
             </span>
             <span className={`font-display font-bold tnum ${ovrTextClass(e.ovr)}`}>{e.ovr}</span>
@@ -137,7 +138,8 @@ export default async function ClubPage({ params }: { params: Promise<{ slug: str
                 <td className="py-1.5 text-center font-display tnum text-chalk-dim">{cs.finalPosition}</td>
                 <td className="py-1.5 text-center font-display tnum text-grass">{str}</td>
                 <td className="truncate px-3 py-1.5 text-right text-chalk-dim">
-                  {best.name} <span className={`font-display tnum ${ovrTextClass(best.rating.ovr)}`}>{best.rating.ovr}</span>
+                  {displayName(best.name)}{" "}
+                  <span className={`font-display tnum ${ovrTextClass(best.rating.ovr)}`}>{best.rating.ovr}</span>
                 </td>
               </tr>
             ))}

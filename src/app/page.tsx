@@ -30,8 +30,8 @@ const LEGENDS = [
 function MarqueeRow() {
   const row = LEGENDS.map((l) => (
     <span key={l} className="flex shrink-0 items-center">
-      <span className="px-4 font-display text-sm tracking-wide text-chalk-dim/70">{l}</span>
-      <span className="text-grass/40">·</span>
+      <span className="px-4 font-display text-sm tracking-wide text-chalk-dim">{l}</span>
+      <span className="text-grass/70">·</span>
     </span>
   ));
   return (
@@ -95,7 +95,7 @@ export default function Home() {
           </div>
           <div className="flex items-center justify-between gap-4 px-5 py-4">
             <div className="min-w-0">
-              <div className="font-poster text-2xl uppercase leading-tight tracking-wide">
+              <div className="whitespace-nowrap font-poster text-[clamp(1.15rem,5.2vw,1.5rem)] uppercase leading-tight tracking-wide">
                 Your XI <span className="text-chalk-dim/50">v</span> History
               </div>
               <p className="mt-1 text-xs text-chalk-dim">

@@ -189,7 +189,7 @@ export function DraftView() {
                 <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
                   <Badge>{current.league}</Badge>
                   <Badge>{current.seasonLabel}</Badge>
-                  <Badge>finished #{current.finalPosition}</Badge>
+                  {current.finalPosition > 0 && <Badge>finished #{current.finalPosition}</Badge>}
                 </div>
               </div>
 
@@ -232,17 +232,16 @@ export function DraftView() {
                     >
                       <PlayerChip player={p} onClick={() => pick(p, options[0].slot.id)} />
                       {options.length > 1 && (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-1">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-gold">↳ deploy at</span>
+                        <div className="mt-1 flex flex-wrap items-center gap-1 pl-1">
                           {options.map(({ slot, natural }) => (
                             <button
                               key={slot.role}
                               onClick={() => pick(p, slot.id)}
                               title={natural ? "His real position" : "Playable, off his documented role"}
-                              className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                              className={`rounded-md px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors ${
                                 natural
-                                  ? "bg-gold/20 text-gold ring-1 ring-gold/50 hover:bg-gold hover:text-pitch-900"
-                                  : "bg-pitch-700 text-chalk hover:bg-grass hover:text-pitch-900"
+                                  ? "bg-gold/15 text-gold ring-1 ring-gold/40 hover:bg-gold hover:text-pitch-900"
+                                  : "bg-pitch-800 text-chalk-dim ring-1 ring-pitch-600/60 hover:bg-grass hover:text-pitch-900"
                               }`}
                             >
                               {slot.role}

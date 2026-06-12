@@ -1,5 +1,6 @@
 import { DraftState, Formation, Position } from "@/engine";
 import { flagOf } from "@/lib/flags";
+import { displayName } from "@/lib/displayName";
 import { ovrTextClass } from "./tokens";
 
 const LINE_Y: Record<Position, number> = { GK: 90, DEF: 70, MID: 46, FWD: 21 };
@@ -48,7 +49,7 @@ export function PitchBoard({ draft }: { draft: DraftState }) {
                     <span className="text-[10px] leading-none">{flagOf(pick.player.nationality)}</span>
                   )}
                   <span className="truncate text-[11px] font-semibold leading-tight text-chalk">
-                    {pick.player.name.split(" ").slice(-1)[0]}
+                    {displayName(pick.player.name).split(" ").slice(-1)[0]}
                   </span>
                   <span className={`font-display text-[11px] font-bold tnum ${ovrTextClass(pick.player.rating.ovr)}`}>
                     {pick.player.rating.ovr}

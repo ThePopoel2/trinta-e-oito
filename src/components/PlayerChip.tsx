@@ -1,5 +1,6 @@
 import { SeedPlayer } from "@/engine";
 import { flagOf } from "@/lib/flags";
+import { displayName } from "@/lib/displayName";
 import { ovrRingClass, ovrTextClass } from "./tokens";
 
 export function PlayerChip({ player, onClick }: { player: SeedPlayer; onClick?: () => void }) {
@@ -10,9 +11,9 @@ export function PlayerChip({ player, onClick }: { player: SeedPlayer; onClick?: 
       className="group flex w-full items-center justify-between gap-3 rounded-xl border border-pitch-600/70 bg-pitch-800 px-3.5 py-2.5 text-left transition-colors duration-200 hover:border-grass/70 hover:bg-pitch-700"
     >
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold text-chalk">{player.name}</span>
+        <span className="block truncate text-sm font-semibold text-chalk">{displayName(player.name)}</span>
         <span className="block truncate text-xs text-chalk-dim">
-          {player.role ?? player.position} · {flag && <span className="mr-0.5">{flag}</span>}
+          {player.role ?? player.position} · {flag && <span className="mr-1">{flag}</span>}
           {player.nationality}
         </span>
       </span>
