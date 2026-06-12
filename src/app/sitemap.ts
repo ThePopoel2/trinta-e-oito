@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { LEAGUE_SLUGS } from "@/lib/leagues";
+import { clubsBySlug } from "@/lib/clubdata";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
@@ -17,6 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/play", 0.8),
     page("/records", 0.8),
     ...Object.keys(LEAGUE_SLUGS).map((slug) => page(`/leagues/${slug}`, 0.7)),
+    ...[...clubsBySlug().keys()].map((slug) => page(`/clubs/${slug}`, 0.6)),
     page("/friends", 0.7),
     page("/weekly", 0.6),
     page("/cup", 0.6),

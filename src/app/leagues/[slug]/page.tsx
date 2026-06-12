@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { aggregateStrength, ClubSeason } from "@/engine";
 import { LEAGUE_SLUGS } from "@/lib/leagues";
+import { allClubSeasons, clubSlug } from "@/lib/clubdata";
 
 export const dynamic = "force-static";
 
@@ -12,8 +11,7 @@ export function generateStaticParams() {
 }
 
 function loadLeague(league: string): ClubSeason[] {
-  const all = JSON.parse(readFileSync(join(process.cwd(), "public", "clubs.json"), "utf8")) as ClubSeason[];
-  return all.filter((c) => c.league === league);
+  return allClubSeasons().filter((c) => c.league === league);
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -97,6 +95,17 @@ export default async function LeaguePage({ params }: { params: Promise<{ slug: s
           </li>
         ))}
       </ol>
+
+      <h2 className="mt-10 font-display text-lg font-semibold">Every {league} club</h2>
+      <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-sm">
+        {[...new Map(seasons.map((c) => [clubSlug(c.clubName), c.clubName])).entries()]
+          .sort((a, b) => a[1].localeCompare(b[1]))
+          .map(([slug2, name]) => (
+            <Link key={slug2} href={`/clubs/${slug2}`} className="text-chalk-dim hover:text-chalk">
+              {name}
+            </Link>
+          ))}
+      </div>
 
       <p className="mt-8 text-xs text-chalk-dim/60">
         Squad facts from Wikidata/Wikipedia (CC BY-SA). Ratings are original to 38-0 and computed from
