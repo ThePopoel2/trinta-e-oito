@@ -9,7 +9,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const { slug } = await params;
   const career = notablePlayers().get(slug) ?? [];
   const name = career.length ? career[0].display : "38-0";
-  const peak = career.length ? career.reduce((a, b) => (b.ovr > a.ovr ? b : a)) : null;
+  const peak = career.length ? career.reduce((a, b) => (b.ovr >= a.ovr ? b : a)) : null;
   const clubs = [...new Set(career.map((s) => s.cs.clubName))];
   const span = career.length
     ? `${career[0].cs.seasonLabel} – ${career[career.length - 1].cs.seasonLabel}`

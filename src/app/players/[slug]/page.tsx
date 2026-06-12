@@ -36,7 +36,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
   const career = notablePlayers().get(slug);
   if (!career) return null;
   const name = career[0].display;
-  const peak = career.reduce((a, b) => (b.ovr > a.ovr ? b : a));
+  // ties resolve to the latest season: prime years read truer than breakout ones
+  const peak = career.reduce((a, b) => (b.ovr >= a.ovr ? b : a));
   const clubs = [...new Set(career.map((s) => s.cs.clubName))];
 
   const breadcrumbs = {
