@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
-import { validateKey } from "@/lib/license";
 import { getFounder, saveFounder, getTheme, setTheme, ThemeName } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
 import { ClubEditor } from "@/components/ClubEditor";
 
 const CHECKOUT_URL = process.env.NEXT_PUBLIC_CHECKOUT_URL;
+const TIP_URL = process.env.NEXT_PUBLIC_TIP_URL;
 
 const THEMES: { id: ThemeName; name: string; blurb: string; swatch: string }[] = [
   { id: "default", name: "Pitch Night", blurb: "The original floodlit look", swatch: "oklch(0.24 0.024 163)" },
@@ -27,16 +27,32 @@ export default function SupporterPage() {
   const theme = useClientValue(getTheme, "default" as ThemeName, [tick]);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  function redeem() {
-    if (!validateKey(input)) {
-      setError("That key does not check out. Keys look like 38-XXXXX-XXXXX-XXXX.");
-      return;
-    }
-    saveFounder(input.trim().toUpperCase());
+  async function redeem() {
+    const key = input.trim();
+    if (!key || busy) return;
+    setBusy(true);
     setError(null);
-    setInput("");
-    setTick((t) => t + 1);
+    try {
+      const res = await fetch("/api/redeem", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key }),
+      });
+      const data = (await res.json()) as { valid: boolean; error?: string };
+      if (!data.valid) {
+        setError(data.error ?? "That key was not accepted.");
+        return;
+      }
+      saveFounder(key.toUpperCase());
+      setInput("");
+      setTick((t) => t + 1);
+    } catch {
+      setError("Could not reach the license server. Try again in a minute.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -83,18 +99,37 @@ export default function SupporterPage() {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="38-XXXXX-XXXXX-XXXX"
+              placeholder="License key from your receipt"
               className="min-w-0 flex-1 rounded-lg bg-pitch-700 px-3 py-2.5 font-mono text-sm text-chalk outline-none ring-1 ring-pitch-600 focus:ring-grass/60"
             />
             <button
               onClick={redeem}
-              disabled={!input.trim()}
+              disabled={!input.trim() || busy}
               className="rounded-full border border-pitch-600 bg-pitch-700 px-4 py-2.5 text-sm text-chalk hover:border-gold/60 disabled:opacity-40"
             >
-              Redeem
+              {busy ? "Checking…" : "Redeem"}
             </button>
           </div>
           {error && <p className="text-xs text-rust">{error}</p>}
+          <p className="text-[11px] text-chalk-dim/60">
+            The key is in your purchase receipt. Gift keys (38-…) work here too.
+          </p>
+        </section>
+      )}
+
+      {TIP_URL && (
+        <section className="rounded-2xl border border-pitch-600/50 bg-pitch-850 px-5 py-4 text-center">
+          <p className="text-sm text-chalk-dim">
+            Not after the extras, just want to say thanks?{" "}
+            <a
+              href={TIP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-gold underline-offset-4 hover:underline"
+            >
+              Buy me a coffee ☕
+            </a>
+          </p>
         </section>
       )}
 
