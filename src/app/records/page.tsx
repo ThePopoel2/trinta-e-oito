@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ClubSeason } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { ovrTextClass } from "@/components/tokens";
@@ -12,9 +13,10 @@ interface PlayerSeasonRow {
   pos: string;
 }
 
-export default function RecordBookPage() {
+function RecordBookInner() {
   const { clubSeasons, dataLoaded, teamCount, initData } = useDraftStore();
-  const [q, setQ] = useState("");
+  const params = useSearchParams();
+  const [q, setQ] = useState(() => params.get("q") ?? "");
   const [player, setPlayer] = useState<string | null>(null);
   const [club, setClub] = useState<ClubSeason | null>(null);
 
@@ -173,5 +175,13 @@ export default function RecordBookPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function RecordBookPage() {
+  return (
+    <Suspense fallback={null}>
+      <RecordBookInner />
+    </Suspense>
   );
 }

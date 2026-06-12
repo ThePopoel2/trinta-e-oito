@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { ClubSeason, aggregateStrength, createRng, todayKey } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import { getPuzzleResult, savePuzzleResult, PuzzleOutcome } from "@/state/storage";
@@ -148,7 +149,12 @@ export default function PuzzlePage() {
                   𝕏 Post
                 </button>
               </div>
-              <p className="mt-3 text-[11px] text-chalk-dim/60">New squad tomorrow.</p>
+              <p className="mt-3 text-[11px] text-chalk-dim/60">
+                New squad tomorrow. Meanwhile:{" "}
+                <Link href="/liar" className="text-rust underline-offset-2 hover:underline">
+                  Liar&apos;s XI →
+                </Link>
+              </p>
             </div>
           ) : (
             <div className="mt-5">

@@ -291,6 +291,21 @@ export function saveWeeklyResult(weekKey: string, o: WeeklyOutcome): void {
   write(WEEKLY_KEY, all);
 }
 
+/** Liar's XI daily results (find the impostor). */
+export interface LiarOutcome {
+  won: boolean;
+  guesses: number;
+}
+const LIAR_KEY = "t38.liar.v1";
+export function getLiarResult(dateKey: string): LiarOutcome | null {
+  return read<Record<string, LiarOutcome>>(LIAR_KEY, {})[dateKey] ?? null;
+}
+export function saveLiarResult(dateKey: string, o: LiarOutcome): void {
+  const all = read<Record<string, LiarOutcome>>(LIAR_KEY, {});
+  all[dateKey] = o;
+  write(LIAR_KEY, all);
+}
+
 /** Guess-the-XI daily puzzle results. */
 export interface PuzzleOutcome {
   won: boolean;

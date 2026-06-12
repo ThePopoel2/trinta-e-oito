@@ -49,6 +49,18 @@ export const metadata: Metadata = {
     : undefined,
 };
 
+const WEBSITE_LD = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "38-0",
+  url: SITE_URL,
+  potentialAction: {
+    "@type": "SearchAction",
+    target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/records?q={search_term_string}` },
+    "query-input": "required name=search_term_string",
+  },
+};
+
 const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "VideoGame",
@@ -75,6 +87,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>{SUPABASE_ORIGIN && <link rel="preconnect" href={SUPABASE_ORIGIN} crossOrigin="anonymous" />}</head>
       <body className="flex min-h-full flex-col">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_LD) }} />
         <script
           dangerouslySetInnerHTML={{
             __html:
@@ -126,6 +139,20 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             ].map(([slug, name]) => (
               <Link key={slug} href={`/leagues/${slug}`} className="hover:text-chalk">
                 {name}
+              </Link>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            {[
+              ["/best-xi", "Best XIs"],
+              ["/nations", "Nations"],
+              ["/versus", "Head-to-heads"],
+              ["/records", "Record book"],
+              ["/methodology", "Methodology"],
+              ["/open-data", "Open data"],
+            ].map(([href, label]) => (
+              <Link key={href} href={href} className="hover:text-chalk">
+                {label}
               </Link>
             ))}
           </div>

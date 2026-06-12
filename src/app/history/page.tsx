@@ -5,6 +5,7 @@ import { WinTier } from "@/engine";
 import { getRuns, getStats, clearAll, RunRecord, EMPTY_STATS } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
 import { SyncPanel } from "@/components/SyncPanel";
+import { achievements, Achievement } from "@/lib/achievements";
 
 const TIER_LABEL: Record<WinTier, string> = { PERFECT: "Perfect", INVINCIBLE: "Invincible", CHAMPION: "Champion", NONE: "—" };
 const TIER_CLS: Record<WinTier, string> = { PERFECT: "text-gold", INVINCIBLE: "text-chalk", CHAMPION: "text-grass", NONE: "text-chalk-dim" };
@@ -35,6 +36,8 @@ export default function HistoryPage() {
   const [tick, setTick] = useState(0);
   const runs = useClientValue<RunRecord[]>(getRuns, [], [tick]);
   const stats = useClientValue(getStats, EMPTY_STATS, [tick]);
+  const honours = useClientValue<Achievement[]>(achievements, [], [tick]);
+  const earned = honours.filter((a) => a.earned).length;
 
   return (
     <div className="mx-auto max-w-2xl px-5 py-8">
@@ -57,6 +60,32 @@ export default function HistoryPage() {
         <Stat value={stats.dailyStreak} label="streak" tone="text-gold" />
         <Stat value={stats.longestDailyStreak} label="best streak" />
       </div>
+
+      {honours.length > 0 && (
+        <section className="mt-8">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-display text-sm uppercase tracking-wider text-chalk-dim">Honours board</h2>
+            <span className="font-display text-sm tnum text-chalk-dim">
+              {earned}<span className="text-pitch-600">/{honours.length}</span>
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {honours.map((a) => (
+              <div
+                key={a.id}
+                title={a.desc}
+                className={`rounded-xl border p-3 ${
+                  a.earned ? "border-gold/50 bg-gold/5" : "border-pitch-600/40 bg-pitch-850 opacity-50"
+                }`}
+              >
+                <div className="text-xl">{a.earned ? a.icon : "🔒"}</div>
+                <div className={`mt-1 text-xs font-semibold ${a.earned ? "text-gold" : "text-chalk-dim"}`}>{a.name}</div>
+                <div className="mt-0.5 text-[10px] leading-snug text-chalk-dim/80">{a.desc}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {runs.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-pitch-600/60 bg-pitch-850 p-10 text-center">
