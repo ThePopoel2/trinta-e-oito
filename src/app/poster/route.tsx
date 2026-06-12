@@ -4,16 +4,23 @@ import { allClubSeasons } from "@/lib/clubdata";
 
 export const dynamic = "force-static";
 
-/** A shareable, story-format poster: the 25 strongest club-seasons 1990-2026.
- * Made for posting (r/soccer, r/dataisbeautiful, X) — the data is ours. */
+/** A shareable, story-format poster: 25 great clubs, each at its strongest
+ * season. Made for posting (r/soccer, r/dataisbeautiful, X) — the data is ours. */
 export async function GET() {
-  const ranked = allClubSeasons()
+  const all = allClubSeasons()
     .map((cs) => {
       const s = aggregateStrength(cs.players);
       return { cs, str: Math.round(((s.att + s.def) / 2) * 10) / 10 };
     })
-    .sort((a, b) => b.str - a.str)
-    .slice(0, 25);
+    .sort((a, b) => b.str - a.str);
+  const seen = new Set<string>();
+  const ranked: typeof all = [];
+  for (const r of all) {
+    if (seen.has(r.cs.clubName)) continue;
+    seen.add(r.cs.clubName);
+    ranked.push(r);
+    if (ranked.length === 25) break;
+  }
 
   return new ImageResponse(
     (
@@ -32,11 +39,13 @@ export async function GET() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontSize: 30, color: "#8fa59b", letterSpacing: 6 }}>1990 – 2026 · SIX LEAGUES</div>
-            <div style={{ display: "flex", fontSize: 64, fontWeight: 800, marginTop: 6 }}>
-              The 25 strongest club squads
+            <div style={{ display: "flex", fontSize: 60, fontWeight: 800, marginTop: 6 }}>
+              Every great club at its strongest
             </div>
           </div>
-          <div style={{ display: "flex", fontSize: 52, fontWeight: 800, color: "#34c98e" }}>38–0</div>
+          <div style={{ display: "flex", flexShrink: 0, fontSize: 52, fontWeight: 800, color: "#34c98e", marginLeft: 24 }}>
+            38-0
+          </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 44, flexGrow: 1 }}>
           {ranked.map((r, i) => (
