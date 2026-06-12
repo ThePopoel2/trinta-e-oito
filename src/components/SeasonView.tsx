@@ -21,6 +21,7 @@ import {
 import { useDraftStore } from "@/state/draftStore";
 import { getFounder, getClub } from "@/state/storage";
 import { encodeChallenge, ChallengePayload } from "@/lib/challenge";
+import { openXShare } from "@/lib/shareX";
 import { shareCard } from "@/lib/sharecard";
 import { todayKey } from "@/engine";
 import { playFanfare } from "@/lib/sound";
@@ -217,8 +218,8 @@ export function SeasonView() {
   const perfectAlive = !yourRow || (yourRow.lost === 0 && yourRow.drawn === 0);
   const tier = final ? TIER[final.tier] : TIER.NONE;
 
-  function share() {
-    if (!final) return;
+  function shareText(): string | null {
+    if (!final) return null;
     const grid = run!.matchdays.map((md) => {
       const m = md.yourMatch;
       const h = m.homeId === youId;
@@ -227,11 +228,21 @@ export function SeasonView() {
     });
     const r = final.yourRow;
     const star = getFounder() ? "★ " : "";
-    const text = `${star}38-0: ${final.tier}\n${r.won}W ${r.drawn}D ${r.lost}L · ${r.points} pts · +${prestige} prestige\n${grid.slice(0, 19).join("")}\n${grid.slice(19).join("")}\n${SITE_URL}`;
+    return `${star}38-0: ${final.tier}\n${r.won}W ${r.drawn}D ${r.lost}L · ${r.points} pts · +${prestige} prestige\n${grid.slice(0, 19).join("")}\n${grid.slice(19).join("")}\n${SITE_URL}`;
+  }
+
+  function share() {
+    const text = shareText();
+    if (!text) return;
     navigator.clipboard?.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     });
+  }
+
+  function shareOnX() {
+    const text = shareText();
+    if (text) openXShare(text);
   }
 
   function downloadCard() {
@@ -537,6 +548,13 @@ export function SeasonView() {
               className="rounded-full bg-grass px-6 py-2.5 font-semibold text-pitch-900 transition-transform duration-200 hover:scale-[1.03]"
             >
               {copied ? "Copied ✓" : "Share result"}
+            </button>
+            <button
+              onClick={shareOnX}
+              title="Post your result on X"
+              className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm font-semibold text-chalk transition-transform duration-200 hover:scale-[1.03]"
+            >
+              𝕏 Post
             </button>
             <button
               onClick={downloadCard}

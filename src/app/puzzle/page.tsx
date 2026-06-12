@@ -5,6 +5,7 @@ import { useDraftStore } from "@/state/draftStore";
 import { getPuzzleResult, savePuzzleResult, PuzzleOutcome } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
 import { fold } from "@/lib/fold";
+import { openXShare } from "@/lib/shareX";
 import { SITE_URL } from "@/lib/site";
 
 const MAX_WRONG = 7;
@@ -80,11 +81,14 @@ export default function PuzzlePage() {
     }
   }
 
-  function share() {
+  function shareText(): string {
     const o = prior ?? { won, guesses: won ? wrong + 1 : wrong };
     const squares = o.won ? `${"🟥".repeat(o.guesses - 1)}🟩` : "🟥".repeat(MAX_WRONG);
-    const text = `Guess the XI · ${today}\n${squares}\n${SITE_URL}/puzzle`;
-    navigator.clipboard?.writeText(text).then(() => {
+    return `Guess the XI · ${today}\n${squares}\n${SITE_URL}/puzzle`;
+  }
+
+  function share() {
+    navigator.clipboard?.writeText(shareText()).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     });
@@ -136,6 +140,12 @@ export default function PuzzlePage() {
               <div className="mt-4 flex justify-center gap-2">
                 <button onClick={share} className="rounded-full bg-grass px-5 py-2 text-sm font-semibold text-pitch-900">
                   {copied ? "Copied ✓" : "Share"}
+                </button>
+                <button
+                  onClick={() => openXShare(shareText())}
+                  className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2 text-sm font-semibold text-chalk"
+                >
+                  𝕏 Post
                 </button>
               </div>
               <p className="mt-3 text-[11px] text-chalk-dim/60">New squad tomorrow.</p>

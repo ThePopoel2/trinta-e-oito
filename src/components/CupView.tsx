@@ -4,6 +4,8 @@ import Link from "next/link";
 import { sortStandings } from "@/engine";
 import { useDraftStore, CupMatch } from "@/state/draftStore";
 import { getClub, DEFAULT_CLUB } from "@/state/storage";
+import { openXShare } from "@/lib/shareX";
+import { SITE_URL } from "@/lib/site";
 import { useClientValue } from "@/state/useClientValue";
 import { playFanfare } from "@/lib/sound";
 import { LiveMatch } from "./LiveMatch";
@@ -134,6 +136,18 @@ export function CupView() {
           <>
             <button onClick={startCup} className="rounded-full bg-grass px-6 py-2.5 font-semibold text-pitch-900">
               New campaign
+            </button>
+            <button
+              onClick={() =>
+                openXShare(
+                  cup.won
+                    ? `🏆 CONTINENTAL CHAMPIONS in 38-0 · +${(lastRun?.prestige ?? 0).toLocaleString()} prestige\n${SITE_URL}/cup`
+                    : `Cup run over: knocked out in ${cup.outAt} · +${(lastRun?.prestige ?? 0).toLocaleString()} prestige\n${SITE_URL}/cup`
+                )
+              }
+              className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm font-semibold text-chalk"
+            >
+              𝕏 Post
             </button>
             <Link href="/history" className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk">
               Your stats

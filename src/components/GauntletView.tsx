@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useDraftStore, GauntletRound } from "@/state/draftStore";
 import { getClub, DEFAULT_CLUB } from "@/state/storage";
+import { openXShare } from "@/lib/shareX";
+import { SITE_URL } from "@/lib/site";
 import { useClientValue } from "@/state/useClientValue";
 import { LiveMatch } from "./LiveMatch";
 
@@ -111,6 +113,18 @@ export function GauntletView() {
           <>
             <button onClick={startGauntlet} className="rounded-full bg-grass px-6 py-2.5 font-semibold text-pitch-900">
               Run it back
+            </button>
+            <button
+              onClick={() =>
+                openXShare(
+                  `${gauntlet.round} scalp${gauntlet.round === 1 ? "" : "s"} in the 38-0 Gauntlet before ${
+                    gauntlet.endedBy === "draw" ? "a draw ended it" : "going down"
+                  } · +${(lastRun?.prestige ?? gauntlet.banked).toLocaleString()} prestige\n${SITE_URL}/gauntlet`
+                )
+              }
+              className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm font-semibold text-chalk"
+            >
+              𝕏 Post
             </button>
             <Link href="/history" className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk">
               Your stats

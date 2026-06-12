@@ -9,6 +9,8 @@ import { GameFlow } from "@/components/GameFlow";
 import { CloudLeaderboard } from "@/components/CloudLeaderboard";
 import { DailyCalendar } from "@/components/DailyCalendar";
 import { currentStreak } from "@/lib/streak";
+import { openXShare } from "@/lib/shareX";
+import { SITE_URL } from "@/lib/site";
 
 const TIER_LABEL: Record<WinTier, string> = { PERFECT: "Perfect", INVINCIBLE: "Invincible", CHAMPION: "Champion", NONE: "No title" };
 const TIER_CLS: Record<WinTier, string> = { PERFECT: "text-gold", INVINCIBLE: "text-chalk", CHAMPION: "text-grass", NONE: "text-chalk-dim" };
@@ -52,7 +54,19 @@ export default function DailyPage() {
         )}
         {stats && <DailyCalendar byDate={stats.dailyByDate} today={today} />}
         <p className="mt-7 text-sm text-chalk-dim">Come back tomorrow for a new shared challenge.</p>
-        <div className="mt-6 flex justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <button
+            onClick={() =>
+              openXShare(
+                `38-0 Liga do Dia ${today}: ${TIER_LABEL[played.tier]}\n${played.won}W ${played.drawn}D ${played.lost}L · ${played.points} pts${
+                  stats && currentStreak(stats.dailyByDate, today) > 1 ? ` · 🔥${currentStreak(stats.dailyByDate, today)}-day streak` : ""
+                }\nSame dice for everyone: ${SITE_URL}/daily`
+              )
+            }
+            className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm font-semibold text-chalk"
+          >
+            𝕏 Post score
+          </button>
           <Link href="/draft" className="rounded-full bg-grass px-5 py-2.5 font-semibold text-pitch-900">Play free mode</Link>
           <Link href="/history" className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk">Your stats</Link>
         </div>
