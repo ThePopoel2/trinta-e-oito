@@ -98,9 +98,12 @@ export default async function ClubPage({ params }: { params: Promise<{ slug: str
         {bestFinish.cs.seasonLabel}). Strongest squad: {strongest.cs.seasonLabel} (rated {strongest.str}). Every player
         below is draftable.
       </p>
-      <div className="mt-5 flex gap-2">
-        <Link href="/draft" className="rounded-full bg-grass px-5 py-2.5 text-sm font-semibold text-pitch-900">
-          Draft now
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Link
+          href={`/draft?club=${slug}`}
+          className="rounded-full bg-grass px-5 py-2.5 text-sm font-semibold text-pitch-900"
+        >
+          Build an all-time {name} XI →
         </Link>
         <Link href="/records" className="rounded-full border border-pitch-600 bg-pitch-700 px-5 py-2.5 text-sm text-chalk">
           Search the record book

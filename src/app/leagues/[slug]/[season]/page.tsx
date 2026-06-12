@@ -75,8 +75,11 @@ export default async function LeagueSeasonPage({ params }: { params: Promise<{ s
         player is draftable.
       </p>
       <div className="mt-5 flex gap-2">
-        <Link href="/draft" className="rounded-full bg-grass px-5 py-2.5 text-sm font-semibold text-pitch-900">
-          Draft from {season} →
+        <Link
+          href={`/draft?season=${season}`}
+          className="rounded-full bg-grass px-5 py-2.5 text-sm font-semibold text-pitch-900"
+        >
+          Draft from {season} only →
         </Link>
       </div>
 

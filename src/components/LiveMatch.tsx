@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { GoalEvent, minuteLabel } from "@/engine";
+import { buzz } from "@/lib/haptics";
 import { playGoal, playWhistle } from "@/lib/sound";
 
 type FeedItem =
@@ -37,7 +38,10 @@ export function LiveMatch({
   const [banner, setBanner] = useState<GoalEvent | null>(null);
   useEffect(() => {
     if (!latest || clock <= 0) return;
-    if (!ft) playGoal(latest.side === youSide);
+    if (!ft) {
+      playGoal(latest.side === youSide);
+      buzz(latest.side === youSide ? [25, 40, 25] : 60);
+    }
     const show = setTimeout(() => setBanner(latest), 0);
     const hide = setTimeout(() => setBanner(null), 2050);
     return () => {
@@ -49,7 +53,9 @@ export function LiveMatch({
 
   // full-time whistle, flavored by the result
   useEffect(() => {
-    if (ft) playWhistle(youScore > oppScore ? "win" : youScore === oppScore ? "draw" : "loss");
+    if (!ft) return;
+    playWhistle(youScore > oppScore ? "win" : youScore === oppScore ? "draw" : "loss");
+    buzz(youScore > oppScore ? [30, 60, 30, 60, 60] : 40);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ft]);
 

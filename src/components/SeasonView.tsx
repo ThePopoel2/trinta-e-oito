@@ -79,7 +79,29 @@ export function SeasonView() {
   const [intro, setIntro] = useState(false);
   const [clock, setClock] = useState(0);
   const [autoplay, setAutoplay] = useState(false);
+  const [speed, setSpeed] = useState(1);
   const [copied, setCopied] = useState(false);
+
+  // playback speed survives between sessions
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        const s = Number(localStorage.getItem("t38.speed"));
+        if (s === 2 || s === 4) setSpeed(s);
+      } catch {
+        /* ignore */
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  function changeSpeed(s: number) {
+    setSpeed(s);
+    try {
+      localStorage.setItem("t38.speed", String(s));
+    } catch {
+      /* ignore */
+    }
+  }
   const [chCopied, setChCopied] = useState(false);
   const [verified, setVerified] = useState<boolean | null>(null);
 
@@ -175,9 +197,9 @@ export function SeasonView() {
   // clock 0 -> 90 (waits for the intro card)
   useEffect(() => {
     if (!live || intro || clock >= 90) return;
-    const t = setTimeout(() => setClock((c) => Math.min(90, c + 1)), autoplay ? 24 : 48);
+    const t = setTimeout(() => setClock((c) => Math.min(90, c + 1)), (autoplay ? 24 : 48) / speed);
     return () => clearTimeout(t);
-  }, [live, intro, clock, autoplay]);
+  }, [live, intro, clock, autoplay, speed]);
 
   // commit a finished match (brief full-time pause)
   useEffect(() => {
@@ -542,6 +564,19 @@ export function SeasonView() {
             >
               {autoplay ? "⏸ Pause" : "▶ Auto-play"}
             </button>
+            <div className="flex overflow-hidden rounded-full border border-pitch-600">
+              {[1, 2, 4].map((s) => (
+                <button
+                  key={s}
+                  onClick={() => changeSpeed(s)}
+                  className={`px-3 py-2.5 text-xs font-semibold tnum transition-colors ${
+                    speed === s ? "bg-grass text-pitch-900" : "bg-pitch-700 text-chalk-dim hover:text-chalk"
+                  }`}
+                >
+                  ×{s}
+                </button>
+              ))}
+            </div>
             <button
               onClick={() => {
                 setLive(null);

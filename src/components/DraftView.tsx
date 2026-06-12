@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { eligiblePlayers, isComplete, openSlots, canAfford, remainingBudget, linesOf, isNaturalFit, BUDGET_DEFAULT, Position, FormationSlot } from "@/engine";
-import { useDraftStore } from "@/state/draftStore";
+import { useDraftStore, filterPool } from "@/state/draftStore";
 import { FormationPicker } from "./FormationPicker";
 import { getFounder } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
@@ -38,7 +38,7 @@ function NeedsHint({ open }: { open: { category: Position }[] }) {
 }
 
 export function DraftView() {
-  const { formationName, draft, current, teamCount, dataLoaded, mode, budget, weeklyRule, formationConfirmed, initData, setBudget, confirmFormation, roll, pick, undoPick, reroll, simulate } =
+  const { formationName, draft, current, teamCount, dataLoaded, mode, budget, weeklyRule, formationConfirmed, poolFilter, initData, setBudget, setPoolFilter, confirmFormation, roll, pick, undoPick, reroll, simulate } =
     useDraftStore();
   const founder = useClientValue(() => Boolean(getFounder()), false);
   const budgetLeft = budget !== null ? remainingBudget(budget, draft.picks) : null;
@@ -145,6 +145,19 @@ export function DraftView() {
             )}
           </div>
 
+          {mode === "free" && poolFilter && (
+            <div className="flex items-center justify-between rounded-xl border border-grass/40 bg-grass/5 px-3 py-2">
+              <span className="text-xs text-chalk">
+                <span className="font-semibold text-grass">Themed draft:</span> {poolFilter.label} only
+              </span>
+              {filled === 0 && (
+                <button onClick={() => setPoolFilter(null)} className="text-[11px] text-chalk-dim hover:text-chalk">
+                  clear
+                </button>
+              )}
+            </div>
+          )}
+
           {mode === "free" && filled === 0 && (
             <div>
               <div className="mb-2 text-[11px] uppercase tracking-wider text-chalk-dim">Draft rules</div>
@@ -231,7 +244,10 @@ export function DraftView() {
                   ? "Loading the full database…"
                   : rolling
                   ? "Rolling…"
-                  : `Roll #${draft.rollsUsed + 1} · ${teamCount.toLocaleString()} club-seasons`}
+                  : `Roll #${draft.rollsUsed + 1} · ${(mode === "free" && poolFilter
+                      ? filterPool(useDraftStore.getState().clubSeasons, poolFilter).length
+                      : teamCount
+                    ).toLocaleString()} club-seasons`}
               </span>
             </div>
           )}

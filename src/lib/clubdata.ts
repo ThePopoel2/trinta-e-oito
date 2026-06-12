@@ -2,21 +2,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ClubSeason } from "@/engine";
-import { fold } from "@/lib/fold";
 import { displayName } from "@/lib/displayName";
+import { clubSlug } from "@/lib/slug";
+
+export { clubSlug };
 
 let cache: ClubSeason[] | null = null;
 
 export function allClubSeasons(): ClubSeason[] {
   cache ??= JSON.parse(readFileSync(join(process.cwd(), "public", "clubs.json"), "utf8")) as ClubSeason[];
   return cache;
-}
-
-export function clubSlug(name: string): string {
-  return fold(name)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 }
 
 let grouped: Map<string, ClubSeason[]> | null = null;

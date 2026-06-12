@@ -1,5 +1,23 @@
 import Link from "next/link";
 import { HomeStats } from "@/components/HomeStats";
+import { ResumeCard } from "@/components/ResumeCard";
+
+const FAQ = [
+  ["Is 38-0 free?", "Yes. The whole game is free with no ads and no signup. An optional 2.99 supporter pass unlocks cosmetic themes only — nothing competitive is sold."],
+  ["What is the daily challenge?", "Every day, everyone in the world gets the same dice rolls. Draft the best XI you can from them, play the season once, and compare on the global leaderboard."],
+  ["Are the players real?", "Yes — every squad is a real club-season from the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 or J1 League, 1990 to today, built from open data. Ratings are original estimates computed from the public record."],
+  ["What does 38-0 mean?", "A perfect league season: 38 games, 38 wins, no draws, no defeats. No real top-flight club has ever done it. One draw and perfection is gone."],
+] as const;
+
+const FAQ_LD = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQ.map(([q, a]) => ({
+    "@type": "Question",
+    name: q,
+    acceptedAnswer: { "@type": "Answer", text: a },
+  })),
+};
 
 const LEGENDS = [
   "Marseille 1992-93",
@@ -116,6 +134,8 @@ export default function Home() {
           All nine game modes →
         </Link>
 
+        <ResumeCard />
+
         <HomeStats />
 
         <ol className="mt-12 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-display text-sm tracking-wide">
@@ -153,6 +173,19 @@ export default function Home() {
             <p className="mt-1.5 text-sm leading-relaxed text-chalk-dim">{copy}</p>
           </div>
         ))}
+      </section>
+
+      <section className="border-t border-pitch-600/40 py-12">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_LD) }} />
+        <h2 className="font-display text-lg font-semibold">Questions, answered</h2>
+        <div className="mt-4 grid gap-6 sm:grid-cols-2">
+          {FAQ.map(([q, a]) => (
+            <div key={q}>
+              <h3 className="font-display text-sm font-semibold text-grass">{q}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-chalk-dim">{a}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <div className="h-10" />

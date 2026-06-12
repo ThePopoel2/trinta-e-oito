@@ -43,6 +43,7 @@ import {
 } from "@/engine";
 import { CURATED_ONLY, loadClubData } from "@/data/clubs";
 import { ChallengePayload } from "@/lib/challenge";
+import { clubSlug } from "@/lib/slug";
 import { WeeklyRule } from "@/lib/weekly";
 import {
   saveRun,
@@ -108,11 +109,26 @@ export interface CupState {
   pens: { you: number; opp: number; youWin: boolean } | null;
 }
 
+/** Free-play themed drafts launched from SEO pages: lock the dice to one
+ * season ("2003-04 only") or one club's whole history ("all-time Arsenal"). */
+export interface PoolFilter {
+  season?: string;
+  clubSlug?: string;
+  label: string;
+}
+
+export function filterPool(clubSeasons: ClubSeason[], f: PoolFilter): ClubSeason[] {
+  return clubSeasons.filter(
+    (c) => (!f.season || c.seasonLabel === f.season) && (!f.clubSlug || clubSlug(c.clubName) === f.clubSlug)
+  );
+}
+
 interface DraftStore {
   clubSeasons: ClubSeason[];
   opponentBank: OpponentTeam[];
   dataLoaded: boolean;
   teamCount: number;
+  poolFilter: PoolFilter | null;
   mode: RunMode;
   dailyDate: string | null;
   duel: DuelState | null;
@@ -149,6 +165,7 @@ interface DraftStore {
   cupNext: () => CupMatch | null;
   cupResolve: () => void;
   startWeekly: (key: string, rule: WeeklyRule) => void;
+  setPoolFilter: (f: PoolFilter | null) => void;
   setBudget: (b: number | null) => void;
   setFormation: (name: string) => void;
   confirmFormation: (v: boolean) => void;
@@ -174,13 +191,20 @@ function seedKeyFor(s: Pick<DraftStore, "mode" | "dailyDate" | "duel" | "chSeed"
   return null;
 }
 
-/** The Weekly can restrict which club-seasons the dice may land on. */
-function rollPool(s: Pick<DraftStore, "mode" | "weeklyRule" | "clubSeasons">) {
+/** The Weekly can restrict which club-seasons the dice may land on; free play
+ * supports themed pools (one season, one club's history) via PoolFilter. */
+function rollPool(s: Pick<DraftStore, "mode" | "weeklyRule" | "clubSeasons" | "poolFilter">) {
   const r = s.weeklyRule;
-  if (s.mode !== "weekly" || !r) return s.clubSeasons;
-  return s.clubSeasons.filter(
-    (c) => (r.era === undefined || c.era === r.era) && (!r.league || c.league === r.league)
-  );
+  if (s.mode === "weekly" && r) {
+    return s.clubSeasons.filter(
+      (c) => (r.era === undefined || c.era === r.era) && (!r.league || c.league === r.league)
+    );
+  }
+  if (s.mode === "free" && s.poolFilter) {
+    const pool = filterPool(s.clubSeasons, s.poolFilter);
+    if (pool.length > 0) return pool;
+  }
+  return s.clubSeasons;
 }
 
 function rollSeed(key: string | null, kind: string, nonce: number): string {
@@ -204,6 +228,7 @@ const cleanSession = {
   lastNewStickers: 0,
   budget: null as number | null,
   formationConfirmed: false,
+  poolFilter: null as PoolFilter | null,
 };
 
 const avgStrength = (o: OpponentTeam) => (o.strength.att + o.strength.def) / 2;
@@ -483,6 +508,12 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
     set({ gauntlet: { ...gauntlet, over: true, endedBy, current: null }, resultSaved: true, lastRun: rec, lastNewStickers: fresh });
   },
 
+  setPoolFilter: (f) => {
+    const { draft, mode } = get();
+    if (mode !== "free" || draft.picks.length > 0) return;
+    set({ poolFilter: f });
+  },
+
   setBudget: (b) => {
     const { draft, mode } = get();
     if (mode !== "free" || draft.picks.length > 0) return;
@@ -606,6 +637,7 @@ interface SavedDraft {
   weeklyRule: WeeklyRule | null;
   chSeed: string | null;
   challengeGhost: ChallengePayload | null;
+  poolFilter: PoolFilter | null;
 }
 
 if (typeof window !== "undefined") {
@@ -647,6 +679,7 @@ if (typeof window !== "undefined") {
           weeklyRule: s.weeklyRule,
           chSeed: s.chSeed,
           challengeGhost: s.challengeGhost,
+          poolFilter: s.poolFilter,
         };
         localStorage.setItem(DRAFT_KEY, JSON.stringify(save));
       } catch {
