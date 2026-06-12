@@ -36,15 +36,13 @@ export async function GET() {
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <div style={{ display: "flex", flexDirection: "column" }}>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div style={{ display: "flex", fontSize: 30, color: "#8fa59b", letterSpacing: 6 }}>1990 – 2026 · SIX LEAGUES</div>
-            <div style={{ display: "flex", fontSize: 60, fontWeight: 800, marginTop: 6 }}>
-              Every great club at its strongest
-            </div>
+            <div style={{ display: "flex", fontSize: 48, fontWeight: 800, color: "#34c98e" }}>38-0</div>
           </div>
-          <div style={{ display: "flex", flexShrink: 0, fontSize: 52, fontWeight: 800, color: "#34c98e", marginLeft: 24 }}>
-            38-0
+          <div style={{ display: "flex", fontSize: 58, fontWeight: 800, marginTop: 4 }}>
+            Every great club at its strongest
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 44, flexGrow: 1 }}>
