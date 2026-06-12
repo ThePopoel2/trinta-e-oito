@@ -72,10 +72,12 @@ export default function AboutPage() {
 
       <Section title="Visitor privacy">
         <p>
-          No accounts, no tracking, no analytics, no advertising, no cookies set by us. Your game
+          No accounts, no advertising, no cross-site tracking, no cookies set by us. Your game
           results, streaks and career are stored only in your browser&apos;s local storage on your
-          device; clearing site data removes them. The site is hosted on Vercel, which processes
-          technical request logs (such as IP addresses) to serve the site.
+          device; clearing site data removes them. We use Vercel Web Analytics, a cookieless,
+          privacy-friendly counter of anonymous page views: no personal profiles, no identifiers
+          stored on your device. The site is hosted on Vercel, which also processes technical
+          request logs (such as IP addresses) to serve the site.
         </p>
       </Section>
 

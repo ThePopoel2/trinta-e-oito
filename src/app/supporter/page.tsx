@@ -168,7 +168,7 @@ export default function SupporterPage() {
       </section>
 
       <p className="text-center text-[11px] leading-relaxed text-chalk-dim/60">
-        One-time purchase, no subscription, no ads, no tracking. The daily challenge is identical
+        One-time purchase, no subscription, no ads, no cookies. The daily challenge is identical
         for everyone, paid or not. Pass status is stored on this device until accounts arrive.
       </p>
     </div>
