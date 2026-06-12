@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { aggregateStrength, ClubSeason } from "@/engine";
 import { LEAGUE_SLUGS } from "@/lib/leagues";
-import { allClubSeasons, clubSlug } from "@/lib/clubdata";
+import { allClubSeasons, clubSlug, seasonsByLeague } from "@/lib/clubdata";
 
 export const dynamic = "force-static";
 
@@ -95,6 +95,15 @@ export default async function LeaguePage({ params }: { params: Promise<{ slug: s
           </li>
         ))}
       </ol>
+
+      <h2 className="mt-10 font-display text-lg font-semibold">Season by season</h2>
+      <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 font-display text-sm tnum">
+        {(seasonsByLeague().get(league) ?? []).map((s) => (
+          <Link key={s} href={`/leagues/${slug}/${s}`} className="text-chalk-dim hover:text-chalk">
+            {s}
+          </Link>
+        ))}
+      </div>
 
       <h2 className="mt-10 font-display text-lg font-semibold">Every {league} club</h2>
       <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-sm">
