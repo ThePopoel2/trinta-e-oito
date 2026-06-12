@@ -73,6 +73,115 @@ export function notablePlayers(): Map<string, CareerStint[]> {
   return out;
 }
 
+/** Calendar years with data (a season belongs to its starting year). */
+export function seasonYears(): number[] {
+  const ys = new Set<number>();
+  for (const cs of allClubSeasons()) {
+    const y = Number(cs.seasonLabel.slice(0, 4));
+    if (y >= 1980 && y <= 2100) ys.add(y);
+  }
+  return [...ys].sort();
+}
+
+export interface XIEntry {
+  name: string;
+  slug: string;
+  ovr: number;
+  club: string;
+  season: string;
+  role: string;
+  position: string;
+}
+
+/** The highest-rated XI (4-3-3) across all leagues for one starting year. */
+export function bestXIOfYear(year: number): XIEntry[] {
+  const pool = new Map<string, XIEntry>();
+  for (const cs of allClubSeasons()) {
+    if (Number(cs.seasonLabel.slice(0, 4)) !== year) continue;
+    for (const p of cs.players) {
+      const slug = clubSlug(p.name);
+      const prev = pool.get(slug);
+      if (!prev || p.rating.ovr > prev.ovr) {
+        pool.set(slug, {
+          name: displayName(p.name),
+          slug,
+          ovr: p.rating.ovr,
+          club: cs.clubName,
+          season: cs.seasonLabel,
+          role: p.role ?? p.position,
+          position: p.position,
+        });
+      }
+    }
+  }
+  const all = [...pool.values()].sort((a, b) => b.ovr - a.ovr);
+  const take = (pos: string, n: number) => all.filter((e) => e.position === pos).slice(0, n);
+  return [...take("GK", 1), ...take("DEF", 4), ...take("MID", 3), ...take("FWD", 3)];
+}
+
+/** Nations with a meaningful presence (>= 25 players), with their top players. */
+export function nations(): Map<string, { slug: string; players: XIEntry[] }> {
+  const byNation = new Map<string, Map<string, XIEntry>>();
+  for (const cs of allClubSeasons()) {
+    for (const p of cs.players) {
+      if (!p.nationality || p.nationality === "—") continue;
+      if (!byNation.has(p.nationality)) byNation.set(p.nationality, new Map());
+      const pool = byNation.get(p.nationality)!;
+      const slug = clubSlug(p.name);
+      const prev = pool.get(slug);
+      if (!prev || p.rating.ovr > prev.ovr) {
+        pool.set(slug, {
+          name: displayName(p.name),
+          slug,
+          ovr: p.rating.ovr,
+          club: cs.clubName,
+          season: cs.seasonLabel,
+          role: p.role ?? p.position,
+          position: p.position,
+        });
+      }
+    }
+  }
+  const out = new Map<string, { slug: string; players: XIEntry[] }>();
+  for (const [nation, pool] of byNation) {
+    if (pool.size < 25) continue;
+    out.set(nation, {
+      slug: clubSlug(nation),
+      players: [...pool.values()].sort((a, b) => b.ovr - a.ovr),
+    });
+  }
+  return out;
+}
+
+/** Curated career head-to-heads; pairs missing from the data are dropped. */
+const VERSUS_NAMES: [string, string][] = [
+  ["Lionel Messi", "Cristiano Ronaldo"],
+  ["Steven Gerrard", "Frank Lampard"],
+  ["Xavi Hernández", "Andrés Iniesta"],
+  ["Gianluigi Buffon", "Iker Casillas"],
+  ["Paolo Maldini", "Alessandro Nesta"],
+  ["Francesco Totti", "Alessandro Del Piero"],
+  ["Kaká", "Ronaldinho"],
+  ["Zinedine Zidane", "Luís Figo"],
+  ["Thierry Henry", "Ruud van Nistelrooy"],
+  ["Luka Modrić", "Toni Kroos"],
+  ["Robert Lewandowski", "Erling Haaland"],
+  ["Kylian Mbappé", "Neymar"],
+  ["Andrea Pirlo", "Xabi Alonso"],
+  ["Wayne Rooney", "Sergio Agüero"],
+];
+
+export function versusPairs(): { pair: string; a: string; b: string }[] {
+  const players = playersBySlug();
+  const out: { pair: string; a: string; b: string }[] = [];
+  for (const [na, nb] of VERSUS_NAMES) {
+    const a = clubSlug(na);
+    const b = clubSlug(nb);
+    if (players.has(a) && players.has(b)) out.push({ pair: `${a}-vs-${b}`, a, b });
+  }
+  return out;
+}
+
 /** League-season pairs ("Premier League" -> ["1990-91", ...]). */
 export function seasonsByLeague(): Map<string, string[]> {
   const m = new Map<string, Set<string>>();

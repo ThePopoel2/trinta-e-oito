@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { LEAGUE_SLUGS } from "@/lib/leagues";
-import { clubsBySlug, notablePlayers, seasonsByLeague } from "@/lib/clubdata";
+import { clubsBySlug, notablePlayers, seasonsByLeague, seasonYears, nations, versusPairs } from "@/lib/clubdata";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
@@ -23,6 +23,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       (seasonsByLeague().get(league) ?? []).map((season) => page(`/leagues/${slug}/${season}`, 0.5))
     ),
     ...[...notablePlayers().keys()].map((slug) => page(`/players/${slug}`, 0.5)),
+    ...seasonYears().map((y) => page(`/best-xi/${y}`, 0.6)),
+    ...[...nations().values()].map((v) => page(`/nations/${v.slug}`, 0.5)),
+    ...versusPairs().map(({ pair }) => page(`/versus/${pair}`, 0.6)),
     page("/friends", 0.7),
     page("/weekly", 0.6),
     page("/cup", 0.6),
