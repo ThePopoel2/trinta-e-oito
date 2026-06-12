@@ -5,6 +5,7 @@ import { getRuns } from "@/state/storage";
 
 export function CloudLeaderboard({ dateKey }: { dateKey: string }) {
   const [rows, setRows] = useState<LeaderRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -13,6 +14,7 @@ export function CloudLeaderboard({ dateKey }: { dateKey: string }) {
     if (!supabaseEnabled) return;
     fetchDailyLeaderboard(dateKey).then((r) => {
       setRows(r);
+      setLoading(false);
       setName(localStorage.getItem("t38.name") ?? "");
     });
   }, [dateKey]);
@@ -75,7 +77,16 @@ export function CloudLeaderboard({ dateKey }: { dateKey: string }) {
         <div className="bg-pitch-800 px-4 py-2 text-[11px] uppercase tracking-wider text-chalk-dim">
           Global leaderboard · {dateKey}
         </div>
-        {rows.length === 0 ? (
+        {loading ? (
+          <div className="animate-pulse divide-y divide-pitch-700/50">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex items-center justify-between px-4 py-2.5">
+                <div className="h-3.5 w-32 rounded bg-pitch-700" />
+                <div className="h-3.5 w-12 rounded bg-pitch-700" />
+              </div>
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
           <p className="px-4 py-5 text-center text-sm text-chalk-dim/60">No entries yet today.</p>
         ) : (
           <ol className="divide-y divide-pitch-700/50">

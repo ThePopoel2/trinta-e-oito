@@ -57,6 +57,16 @@ html[data-theme="golden"] {
   --glow: oklch(0.38 0.06 85 / 0.55);
 }
 
+/* native cross-document view transitions: full-page navigations crossfade */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @layer base {
   html {
     color-scheme: dark;

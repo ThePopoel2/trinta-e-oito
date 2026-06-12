@@ -19,7 +19,7 @@ import {
   DEFAULT_PARAMS,
 } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
-import { getFounder, getClub } from "@/state/storage";
+import { getFounder, getClub, getRuns } from "@/state/storage";
 import { encodeChallenge, ChallengePayload } from "@/lib/challenge";
 import { openXShare } from "@/lib/shareX";
 import { shareCard } from "@/lib/sharecard";
@@ -368,6 +368,19 @@ export function SeasonView() {
               prestige · squad strength {squadStrength}
               {squadStrength < 68 ? " · underdog bonus" : ""}
             </div>
+            {mode === "free" && lastRun && (() => {
+              const bestOther = Math.max(
+                0,
+                ...getRuns().filter((r) => r.mode === "free" && r.id !== lastRun.id).map((r) => r.prestige)
+              );
+              return prestige > bestOther ? (
+                <div className="pop mt-2 text-xs font-semibold text-gold">★ New personal best</div>
+              ) : (
+                <div className="mt-2 text-[11px] text-chalk-dim/70">
+                  Personal best: +{bestOther.toLocaleString()} · saved to your record
+                </div>
+              );
+            })()}
           </div>
           {lastRun?.boots && lastRun.boots.length > 0 && (
             <div className="mt-4 border-t border-pitch-700/60 pt-3">

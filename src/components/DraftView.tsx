@@ -46,12 +46,30 @@ export function DraftView() {
     initData();
   }, [initData]);
   const [rolling, setRolling] = useState(false);
+  const [showIntro, setShowIntro] = useState(false);
   const complete = isComplete(draft);
+
+  // first-visit primer, shown once ever
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        if (!localStorage.getItem("t38.intro")) setShowIntro(true);
+      } catch {
+        /* private mode */
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  function dismissIntro() {
+    setShowIntro(false);
+    try {
+      localStorage.setItem("t38.intro", "1");
+    } catch {
+      /* ignore */
+    }
+  }
   // Seed-shared modes must draw from the full pool to be fair for everyone.
   const dailyLoading = (mode === "daily" || mode === "challenge" || mode === "duel") && !dataLoaded;
-
-  // Step 1: choose your shape before anything else
-  if (!formationConfirmed && draft.picks.length === 0) return <FormationPicker />;
 
   function doRoll() {
     if (rolling || dailyLoading) return;
@@ -65,6 +83,36 @@ export function DraftView() {
   const open = openSlots(draft);
   const eligible = current ? eligiblePlayers(current, draft) : [];
   const filled = draft.picks.length;
+  const picking = formationConfirmed || draft.picks.length > 0;
+
+  // desktop flow: R rolls, 1-9 signs the nth listed player at his best slot
+  useEffect(() => {
+    if (!picking) return;
+    function onKey(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.key === "r" || e.key === "R") && !current && !complete) {
+        e.preventDefault();
+        doRoll();
+      } else if (current && /^[1-9]$/.test(e.key)) {
+        const p = eligible[Number(e.key) - 1];
+        if (!p) return;
+        const lines = new Set(linesOf(p));
+        const slots = open.filter((s) => lines.has(s.category));
+        const best = slots.find((s) => isNaturalFit(s.role, p)) ?? slots[0];
+        if (best) {
+          e.preventDefault();
+          pick(p, best.id);
+        }
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picking, current, complete, eligible, open]);
+
+  // Step 1: choose your shape before anything else
+  if (!picking) return <FormationPicker />;
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-8">
@@ -149,6 +197,19 @@ export function DraftView() {
         </section>
 
         <section className="space-y-4">
+          {showIntro && filled === 0 && (
+            <div className="reveal rounded-2xl border border-gold/30 bg-gold/5 p-4 text-sm">
+              <ol className="space-y-1 text-chalk-dim">
+                <li><span className="font-display font-bold text-gold">1</span> The dice lands on a real club-season from history.</li>
+                <li><span className="font-display font-bold text-gold">2</span> Sign one of its players into your XI.</li>
+                <li><span className="font-display font-bold text-gold">3</span> Survive 38 games. No losses. No draws. 38-0.</li>
+              </ol>
+              <button onClick={dismissIntro} className="mt-3 rounded-full bg-gold px-4 py-1.5 text-xs font-semibold text-pitch-900">
+                Got it
+              </button>
+            </div>
+          )}
+
           {!current && !complete && (
             <div className="flex flex-col items-center gap-4 rounded-2xl border border-pitch-600/70 bg-pitch-850 p-8 text-center">
               <p className="max-w-xs text-sm text-chalk-dim">

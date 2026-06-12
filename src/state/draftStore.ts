@@ -588,6 +588,74 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
     set({ mode: "free", dailyDate: null, duel: null, draft: freshDraft(get().formationName, getFounder() ? 6 : 3), ...cleanSession }),
 }));
 
+/* ---- draft persistence: an in-progress draft survives a refresh ----
+   Only the drafting phase is saved (not mid-season playback or cup/gauntlet
+   sessions, which are quick to replay). Restored on load; same-day dailies
+   resume exactly where they were. */
+const DRAFT_KEY = "t38.draft.v1";
+
+interface SavedDraft {
+  mode: RunMode;
+  dailyDate: string | null;
+  formationName: string;
+  formationConfirmed: boolean;
+  draft: DraftState;
+  rollNonce: number;
+  budget: number | null;
+  weeklyKey: string | null;
+  weeklyRule: WeeklyRule | null;
+  chSeed: string | null;
+  challengeGhost: ChallengePayload | null;
+}
+
+if (typeof window !== "undefined") {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw) as SavedDraft;
+      if (saved.draft?.picks?.length > 0 || saved.formationConfirmed) {
+        useDraftStore.setState({ ...saved });
+      }
+    }
+  } catch {
+    /* corrupt save: start fresh */
+  }
+
+  let t: ReturnType<typeof setTimeout> | null = null;
+  useDraftStore.subscribe((s) => {
+    if (t) clearTimeout(t);
+    t = setTimeout(() => {
+      try {
+        // only the drafting phase is worth restoring
+        if (s.run || s.cup || s.gauntlet || s.mode === "duel" || s.resultSaved) {
+          localStorage.removeItem(DRAFT_KEY);
+          return;
+        }
+        if (s.draft.picks.length === 0 && !s.formationConfirmed) {
+          localStorage.removeItem(DRAFT_KEY);
+          return;
+        }
+        const save: SavedDraft = {
+          mode: s.mode,
+          dailyDate: s.dailyDate,
+          formationName: s.formationName,
+          formationConfirmed: s.formationConfirmed,
+          draft: s.draft,
+          rollNonce: s.rollNonce,
+          budget: s.budget,
+          weeklyKey: s.weeklyKey,
+          weeklyRule: s.weeklyRule,
+          chSeed: s.chSeed,
+          challengeGhost: s.challengeGhost,
+        };
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(save));
+      } catch {
+        /* quota / private mode */
+      }
+    }, 250);
+  });
+}
+
 type Set = (partial: Partial<DraftStore>) => void;
 type Get = () => DraftStore;
 
