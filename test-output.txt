@@ -1,0 +1,108 @@
+
+> trinta-e-oito@0.1.0 test
+> vitest run pipeline/lib/rating.test.mjs
+
+
+ RUN  v4.1.8 C:/Users/ehman/Downloads/Neuer Ordnerr/trinta-e-oito
+
+ ❯ pipeline/lib/rating.test.mjs (19 tests | 7 failed) 10ms
+     × rates a prolific forward season highly and tags it 'season' 3ms
+     × rates a fringe season low even for a famous player 0ms
+     × rates an elite keeper on clean sheets, not goals 0ms
+     × rates a regular defender on a strong defence well despite no goals 0ms
+     × falls back to the stint tier when no per-season row exists 1ms
+     × falls back to fame when there is no stat at all 0ms
+     × respects anchor rails 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  pipeline/lib/rating.test.mjs > rateSeason > rates a prolific forward season highly and tags it 'season'
+TypeError: rateSeason is not a function
+ ❯ pipeline/lib/rating.test.mjs:68:25
+     66| describe("rateSeason", () => {
+     67|   it("rates a prolific forward season highly and tags it 'season'", ()…
+     68|     const r = rateSeason({ ...base, position: "FWD",
+       |                         ^
+     69|       season: { apps: 34, goals: 28, assists: 8, cleanSheets: null },
+     70|       defense: { cleanSheetRate: 0.3, goalsConcededPerGame: 1.1, table…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  pipeline/lib/rating.test.mjs > rateSeason > rates a fringe season low even for a famous player
+TypeError: rateSeason is not a function
+ ❯ pipeline/lib/rating.test.mjs:75:25
+     73|   });
+     74|   it("rates a fringe season low even for a famous player", () => {
+     75|     const r = rateSeason({ ...base, position: "FWD", sitelinks: 180,
+       |                         ^
+     76|       season: { apps: 13, goals: 2, assists: 0, cleanSheets: null } });
+     77|     expect(r.ovr).toBeLessThan(78);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  pipeline/lib/rating.test.mjs > rateSeason > rates an elite keeper on clean sheets, not goals
+TypeError: rateSeason is not a function
+ ❯ pipeline/lib/rating.test.mjs:80:25
+     78|   });
+     79|   it("rates an elite keeper on clean sheets, not goals", () => {
+     80|     const r = rateSeason({ ...base, position: "GK",
+       |                         ^
+     81|       season: { apps: 38, goals: 0, assists: 0, cleanSheets: 21 },
+     82|       defense: { cleanSheetRate: 0.55, goalsConcededPerGame: 0.7, tabl…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  pipeline/lib/rating.test.mjs > rateSeason > rates a regular defender on a strong defence well despite no goals
+TypeError: rateSeason is not a function
+ ❯ pipeline/lib/rating.test.mjs:86:25
+     84|   });
+     85|   it("rates a regular defender on a strong defence well despite no goa…
+     86|     const r = rateSeason({ ...base, position: "DEF",
+       |                         ^
+     87|       season: { apps: 36, goals: 1, assists: 1, cleanSheets: null },
+     88|       defense: { cleanSheetRate: 0.5, goalsConcededPerGame: 0.7, table…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  pipeline/lib/rating.test.mjs > rateSeason > falls back to the stint tier when no per-season row exists
+TypeError: rateSeason is not a function
+ ❯ pipeline/lib/rating.test.mjs:92:25
+     90|   });
+     91|   it("falls back to the stint tier when no per-season row exists", () …
+     92|     const r = rateSeason({ ...base, position: "FWD", stint: { apps: 60…
+       |                         ^
+     93|     expect(r.tier).toBe("stint");
+     94|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  pipeline/lib/rating.test.mjs > rateSeason > falls back to fame when there is no stat at all
+TypeError: rateSeason is not a function
+ ❯ pipeline/lib/rating.test.mjs:96:25
+     94|   });
+     95|   it("falls back to fame when there is no stat at all", () => {
+     96|     const r = rateSeason({ ...base, position: "MID", sitelinks: 120 });
+       |                         ^
+     97|     expect(r.tier).toBe("fame");
+     98|     expect(r.ovr).toBeGreaterThan(80);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  pipeline/lib/rating.test.mjs > rateSeason > respects anchor rails
+TypeError: rateSeason is not a function
+ ❯ pipeline/lib/rating.test.mjs:101:25
+     99|   });
+    100|   it("respects anchor rails", () => {
+    101|     const r = rateSeason({ ...base, position: "FWD", peak: 97,
+       |                         ^
+    102|       season: { apps: 5, goals: 0, assists: 0, cleanSheets: null } });
+    103|     expect(r.ovr).toBeGreaterThanOrEqual(75);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 12 passed (19)
+   Start at  17:45:57
+   Duration  251ms (transform 27ms, setup 0ms, import 44ms, tests 10ms, environment 0ms)
+

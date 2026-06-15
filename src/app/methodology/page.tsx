@@ -31,41 +31,47 @@ export default function MethodologyPage() {
 
       <Section title="The data">
         <p>
-          Squads come from Wikidata: each league season&apos;s participants, each player&apos;s club
-          memberships with dates, positions, birth dates, and — where recorded — appearances and
-          goals per club stint. Text facts only: no images, crests, or kits. Licensed CC BY-SA from
-          the Wikimedia community.
+          Three open, legal sources, no scraping of restricted sites. Squads and memberships come
+          from Wikidata. Per-season appearances, goals and (for keepers) clean sheets are parsed
+          from the &quot;career statistics&quot; tables on each player&apos;s Wikipedia article via
+          the official MediaWiki API. Team defensive records (clean sheets, goals conceded, final
+          table position) for the big-five leagues from 1993 come from football-data.co.uk. Text
+          facts only: no images, crests, or kits. Wikidata/Wikipedia content is CC BY-SA.
         </p>
       </Section>
 
-      <Section title="The model, step by step">
+      <Section title="The model: performance first">
         <p>
-          <span className="font-semibold text-chalk">1 · Fame curve.</span> A player&apos;s base
-          rating comes from how widely documented they are (the number of Wikipedia language
-          editions covering them) on a logarithmic curve: 50 + 5.5·log₂(sitelinks), with a bonus
-          beyond 64 editions. Fame tracks footballing weight surprisingly well across eras.
+          A player&apos;s rating reflects how good they actually were <em>that season</em>, not how
+          famous they are. For each season we combine three signals, weighted by position:
         </p>
         <p>
-          <span className="font-semibold text-chalk">2 · League adjustment.</span> Each league-era
-          carries a small offset so a mid-table star in a stronger league outrates one in a weaker
-          league.
+          <span className="font-semibold text-chalk">1 · Availability.</span> What share of the
+          season&apos;s games the player started. A regular starter outranks a fringe squad player.
         </p>
         <p>
-          <span className="font-semibold text-chalk">3 · Age at that season.</span> Ratings peak
-          between 24 and 30 and taper on both sides, so a 19-year-old future legend is not yet his
-          peak self, and a 35-year-old icon is past it.
+          <span className="font-semibold text-chalk">2 · Output.</span> Goals and assists per
+          appearance for attackers and midfielders, benchmarked by position; clean-sheet rate for
+          goalkeepers. A forward is judged on production, a keeper on shutouts.
         </p>
         <p>
-          <span className="font-semibold text-chalk">4 · Stint performance.</span> Where Wikidata
-          records appearances and goals for a player&apos;s spell at a club, fringe stints are
-          penalized (few appearances per year) and prolific ones rewarded (goals per appearance,
-          weighted by position). This is why a legend&apos;s forgotten half-season at the wrong club
-          rates honestly low.
+          <span className="font-semibold text-chalk">3 · Team quality.</span> For defenders and
+          keepers, who do not score, the club&apos;s actual defensive record that season (clean
+          sheets and goals conceded) plus its league finish. A regular on a title-winning defence
+          rates high on real evidence.
         </p>
         <p>
-          <span className="font-semibold text-chalk">5 · Anchors.</span> About 150 all-time greats
-          carry hand-set peak ratings (Messi 97, and so on) that bound their curve from above and
-          below — the model fills in every season around those anchors.
+          Position matters: forwards lean on output, defenders and holding midfielders on
+          availability and team defence, attacking midfielders on output. Age-at-season (peak 24-30)
+          and a small cross-league adjustment apply on top.
+        </p>
+        <p>
+          <span className="font-semibold text-chalk">Fame is the last resort.</span> The old model
+          rated everyone primarily by how widely documented they were. Now that number (Wikipedia
+          language editions) is used <em>only</em> as a fallback when a player has no stats at all,
+          so obscure players are not left blank. Around 150 all-time greats also carry a hand-set
+          peak rating that lifts them toward it in seasons they played regularly, and caps a genuine
+          off or fringe season below it.
         </p>
       </Section>
 
@@ -87,11 +93,19 @@ export default function MethodologyPage() {
 
       <Section title="The honest limits">
         <p>
-          Ratings are opinions computed from public signals, not measurements. Year-precision
-          transfer dates can bleed a player into a neighboring season at their old or new club.
-          Side-specific positions (left vs right) are missing for many players, so the game offers
-          the whole line where the data is silent. Wikidata coverage thins for early-90s squads of
-          smaller clubs. Corrections are welcome — see{" "}
+          Ratings are opinions computed from public signals, not measurements. We use only stats that
+          were actually recorded across the whole era: appearances, goals, assists, clean sheets,
+          team defensive records. Per-player tackles, dribbles, passing and expected goals do not
+          exist for most of football history (they were only collected from around 2017, and only
+          behind paid or restricted sources), so we do not fake them. This makes outfield defenders
+          and holding midfielders coarser than forwards and keepers.
+        </p>
+        <p>
+          Where a player&apos;s Wikipedia table has no row for a season, the rating falls back to
+          their club spell, then to fame. Year-precision transfer dates can bleed a player into a
+          neighbouring season at their old or new club. football-data.co.uk covers the big five from
+          1993, so the J-League and the early 1990s lean on availability alone for defenders.
+          Corrections are welcome — see{" "}
           <Link href="/about" className="text-grass underline-offset-2 hover:underline">
             about &amp; contact
           </Link>
