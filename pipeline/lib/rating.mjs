@@ -6,6 +6,35 @@ export function availability(apps, leagueGames) {
   return Math.min(1, apps / leagueGames);
 }
 
+const KEEPER_ELITE_CS_RATE = 0.5; // clean sheets per game that count as elite
+
+/** 0..1 keeper quality from clean-sheet rate. Prefers the player's own clean
+ * sheets; falls back to the team's clean-sheet rate when the player figure is
+ * missing. apps gates the team fallback (a backup does not get the team credit). */
+export function keeperScore(playerCleanSheets, apps, teamCleanSheetRate) {
+  if (playerCleanSheets != null && apps > 0) {
+    return Math.min(1, playerCleanSheets / apps / KEEPER_ELITE_CS_RATE);
+  }
+  if (teamCleanSheetRate != null) {
+    return Math.min(1, teamCleanSheetRate / KEEPER_ELITE_CS_RATE);
+  }
+  return 0;
+}
+
+/** 0..1 team quality. Blends clean-sheet rate, goals conceded (inverted), and
+ * table position. Neutral 0.5 when no data (so missing data neither helps nor
+ * hurts). */
+export function teamQuality(position, defense) {
+  if (!defense) return 0.5;
+  const cs = Math.min(1, (defense.cleanSheetRate ?? 0) / 0.5);
+  const gc = Math.max(0, 1 - (defense.goalsConcededPerGame ?? 1.4) / 2.0);
+  let pos = 0.5;
+  if (defense.tablePosition && defense.tableSize) {
+    pos = 1 - (defense.tablePosition - 1) / (defense.tableSize - 1);
+  }
+  return Math.max(0, Math.min(1, 0.4 * cs + 0.3 * gc + 0.3 * pos));
+}
+
 // Goals+assists per appearance that count as an "elite" season, by position.
 const OUTPUT_ELITE = { FWD: 1.0, MID: 0.6, DEF: 0.4, GK: 1 };
 

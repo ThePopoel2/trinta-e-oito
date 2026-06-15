@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { availability, outputScore } from "./rating.mjs";
+import { availability, outputScore, keeperScore, teamQuality } from "./rating.mjs";
 
 describe("availability", () => {
   it("is 1 for an ever-present starter and scales down", () => {
@@ -28,5 +28,32 @@ describe("outputScore", () => {
   });
   it("falls back to goals-only when assists are null", () => {
     expect(outputScore("FWD", 20, null, 34)).toBeGreaterThan(0.5);
+  });
+});
+
+describe("keeperScore", () => {
+  it("uses the player's own clean-sheet rate when present", () => {
+    expect(keeperScore(20, 38, null)).toBeGreaterThan(0.85);
+    expect(keeperScore(3, 38, null)).toBeLessThan(0.3);
+  });
+  it("falls back to the team rate when player clean sheets are null", () => {
+    expect(keeperScore(null, 38, 0.5)).toBeGreaterThan(0.85);
+  });
+  it("is 0 with no signal at all", () => {
+    expect(keeperScore(null, 38, null)).toBe(0);
+  });
+});
+
+describe("teamQuality", () => {
+  it("rewards a strong defensive record", () => {
+    const strong = { cleanSheetRate: 0.5, goalsConcededPerGame: 0.7, tablePosition: 1, tableSize: 20 };
+    expect(teamQuality("DEF", strong)).toBeGreaterThan(0.8);
+  });
+  it("punishes a leaky relegation side", () => {
+    const weak = { cleanSheetRate: 0.05, goalsConcededPerGame: 2.2, tablePosition: 19, tableSize: 20 };
+    expect(teamQuality("DEF", weak)).toBeLessThan(0.3);
+  });
+  it("returns a neutral 0.5 when no defensive data exists", () => {
+    expect(teamQuality("DEF", null)).toBe(0.5);
   });
 });
