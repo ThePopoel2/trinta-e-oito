@@ -1,4 +1,5 @@
 import { TIP_URL } from "@/lib/site";
+import { T } from "@/components/LangProvider";
 
 /** Compact header support link (only renders when a Ko-fi URL is set).
  * Always visible: icon-only on phones, icon + label from sm up. */
@@ -22,10 +23,14 @@ export function SupportPanel() {
   if (!TIP_URL) return null;
   return (
     <section className="rounded-2xl border border-gold/30 bg-gold/5 px-5 py-5 text-center">
-      <h2 className="font-display text-lg font-semibold text-gold">Keep 38-0 online</h2>
+      <h2 className="font-display text-lg font-semibold text-gold">
+        <T k="support.title">Keep 38-0 online</T>
+      </h2>
       <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-chalk-dim">
-        This is one person, no ads, no investors. Hosting and the database cost real money every
-        month. If the game gave you a good ten minutes, a coffee keeps the floodlights on.
+        <T k="support.body">
+          This is one person, no ads, no investors. Hosting and the database cost real money every
+          month. If the game gave you a good ten minutes, a coffee keeps the floodlights on.
+        </T>
       </p>
       <a
         href={TIP_URL}
@@ -33,7 +38,7 @@ export function SupportPanel() {
         rel="noopener noreferrer"
         className="mt-4 inline-block rounded-full bg-gold px-7 py-3 font-semibold text-pitch-900 transition-transform duration-300 hover:scale-[1.04]"
       >
-        ☕ Buy me a coffee
+        <T k="support.cta">☕ Buy me a coffee</T>
       </a>
     </section>
   );

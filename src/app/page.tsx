@@ -2,6 +2,7 @@ import Link from "next/link";
 import { HomeStats } from "@/components/HomeStats";
 import { ResumeCard } from "@/components/ResumeCard";
 import { SupportPanel } from "@/components/Support";
+import { T } from "@/components/LangProvider";
 
 const FAQ = [
   ["Is 38-0 free?", "Yes. The whole game is free with no ads and no signup. An optional 2.99 supporter pass unlocks cosmetic themes only — nothing competitive is sold."],
@@ -76,7 +77,7 @@ export default function Home() {
 
       <section className="flex flex-col items-center pt-16 pb-14 text-center sm:pt-24">
         <p className="reveal chip-skew bg-grass text-pitch-900">
-          <span>Draft · Manage · Go unbeaten</span>
+          <span><T k="home.chip">Draft · Manage · Go unbeaten</T></span>
         </p>
 
         <h1 className="mt-6 font-poster text-[clamp(5rem,24vw,13rem)] leading-[0.92] tracking-wide tnum">
@@ -94,8 +95,10 @@ export default function Home() {
         </h1>
 
         <p className="reveal mt-7 max-w-xl text-balance text-lg text-chalk-dim" style={{ animationDelay: "430ms" }}>
-          Build an XI from thirty-five years of football history, then manage it through a full
-          38-game season against the legends. One draw and perfection is gone for good.
+          <T k="home.tagline">
+            Build an XI from thirty-five years of football history, then manage it through a full
+            38-game season against the legends. One draw and perfection is gone for good.
+          </T>
         </p>
 
         {/* featured fixture: today's shared challenge, front and center */}
@@ -109,20 +112,20 @@ export default function Home() {
               <span>Liga do Dia</span>
             </span>
             <span className="text-[10px] uppercase tracking-[0.2em] text-chalk-dim/70">
-              one attempt · today
+              <T k="home.oneAttempt">one attempt · today</T>
             </span>
           </div>
           <div className="flex items-center justify-between gap-4 px-5 py-4">
             <div className="min-w-0">
               <div className="whitespace-nowrap font-poster text-[clamp(1.15rem,5.2vw,1.5rem)] uppercase leading-tight tracking-wide">
-                Your XI <span className="text-chalk-dim/50">v</span> History
+                <T k="home.yourXi">Your XI</T> <span className="text-chalk-dim/50">v</span> History
               </div>
               <p className="mt-1 text-xs text-chalk-dim">
-                Everyone gets the same dice today. Top the global table.
+                <T k="home.vsHistory">Everyone gets the same dice today. Top the global table.</T>
               </p>
             </div>
             <span className="shrink-0 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-pitch-900 transition-transform duration-300 group-hover:scale-[1.05]">
-              Kick off →
+              <T k="home.kickoff">Kick off →</T>
             </span>
           </div>
         </Link>
@@ -132,11 +135,11 @@ export default function Home() {
           className="reveal mt-4 text-sm text-chalk-dim underline-offset-4 hover:text-chalk hover:underline"
           style={{ animationDelay: "600ms" }}
         >
-          All nine game modes →
+          <T k="home.allModes">All nine game modes →</T>
         </Link>
 
         <p className="reveal mt-5 text-xs uppercase tracking-[0.2em] text-chalk-dim/60" style={{ animationDelay: "640ms" }}>
-          Free · no signup · plays in your browser
+          <T k="home.trust">Free · no signup · plays in your browser</T>
         </p>
 
         <ResumeCard />

@@ -7,6 +7,8 @@ import { BottomNav } from "@/components/BottomNav";
 import { SoundToggle } from "@/components/SoundToggle";
 import { SWRegister } from "@/components/SWRegister";
 import { SupportLink } from "@/components/Support";
+import { LangProvider, T } from "@/components/LangProvider";
+import { LangPicker } from "@/components/LangPicker";
 import { TIP_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -107,6 +109,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               "try{var t=localStorage.getItem('t38.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}",
           }}
         />
+        <LangProvider>
         <header className="sticky top-0 z-20 border-b border-pitch-600/60 bg-pitch-900/85 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-2.5">
             <Link href="/" className="group flex items-baseline gap-2">
@@ -122,6 +125,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <NavLinks />
               </div>
               <SupportLink />
+              <LangPicker />
               <SoundToggle />
               <Link
                 href="/supporter"
@@ -185,13 +189,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </p>
           )}
           <p>
-            Names and facts only. No photos, crests, or kits. Not affiliated with any club, league, or
-            person. Ratings are original, computed from public record.{" "}
+            <T k="footer.disclaimer">
+              Names and facts only. No photos, crests, or kits. Not affiliated with any club, league, or
+              person. Ratings are original, computed from public record.
+            </T>{" "}
             <Link href="/about" className="text-chalk-dim underline-offset-2 hover:text-chalk hover:underline">
-              About &amp; privacy
+              <T k="footer.about">About &amp; privacy</T>
             </Link>
           </p>
         </footer>
+        </LangProvider>
       </body>
     </html>
   );

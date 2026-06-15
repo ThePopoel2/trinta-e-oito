@@ -1,22 +1,25 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { translate } from "@/lib/i18n";
+import { useLocale } from "./LangProvider";
 
-const LINKS: [href: string, label: string][] = [
-  ["/daily", "Daily"],
-  ["/play", "Play"],
-  ["/puzzle", "Puzzle"],
-  ["/friends", "Friends"],
-  ["/album", "Album"],
-  ["/records", "Records"],
-  ["/history", "Stats"],
+const LINKS: [href: string, label: string, key: string][] = [
+  ["/daily", "Daily", "nav.daily"],
+  ["/play", "Play", "nav.play"],
+  ["/puzzle", "Puzzle", "nav.puzzle"],
+  ["/friends", "Friends", "nav.friends"],
+  ["/album", "Album", "nav.album"],
+  ["/records", "Records", "nav.records"],
+  ["/history", "Stats", "nav.stats"],
 ];
 
 export function NavLinks() {
   const path = usePathname();
+  const { locale } = useLocale();
   return (
     <nav className="flex items-center gap-3.5 text-sm sm:gap-5">
-      {LINKS.map(([href, label]) => {
+      {LINKS.map(([href, label, key]) => {
         const active =
           path === href ||
           (href === "/play" && ["/draft", "/gauntlet", "/career", "/duel", "/challenge", "/cup", "/weekly"].includes(path));
@@ -30,7 +33,7 @@ export function NavLinks() {
             : "text-chalk-dim hover:text-chalk";
         return (
           <Link key={href} href={href} className={`relative font-medium transition-colors duration-200 ${tone}`}>
-            {label}
+            {translate(key, locale) ?? label}
             {active && (
               <span className="absolute -bottom-[9px] left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-grass" />
             )}
