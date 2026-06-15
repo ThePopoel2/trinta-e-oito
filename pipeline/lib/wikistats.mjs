@@ -1,3 +1,6 @@
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+
 /** Normalise "1995–96" / "1995-1996" / "1995" to "1995-96" style. */
 function normSeason(s) {
   const m = s.replace(/[–—]/g, "-").match(/(\d{4})(?:-(\d{2,4}))?/);
@@ -129,5 +132,46 @@ export function parseCareerStats(wikitext) {
     });
   }
 
+  return rows;
+}
+
+const CACHE_DIR = join(process.cwd(), "pipeline", ".cache", "wiki");
+const MIN_GAP_MS = 550;
+let last = 0;
+
+// default fetcher hits the MediaWiki API; swappable in tests
+let fetcher = async (title) => {
+  const wait = MIN_GAP_MS - (Date.now() - last);
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  last = Date.now();
+  const url =
+    "https://en.wikipedia.org/w/api.php?action=parse&prop=wikitext&format=json&formatversion=2&page=" +
+    encodeURIComponent(title);
+  const res = await fetch(url, { headers: { "User-Agent": "38nil-ratings/1.0 (https://38nil.app)" } });
+  if (!res.ok) return "";
+  const json = await res.json();
+  return json?.parse?.wikitext ?? "";
+};
+
+export function _setFetcher(fn) {
+  fetcher = fn;
+}
+
+/** Cached per-season stats for a Wikipedia article title. Returns [] on miss. */
+export async function statsForTitle(title) {
+  if (!title) return [];
+  const safe = title.replace(/[^a-z0-9]+/gi, "_").slice(0, 100);
+  const file = join(CACHE_DIR, `${safe}.json`);
+  if (existsSync(file)) {
+    try {
+      return JSON.parse(readFileSync(file, "utf8"));
+    } catch {
+      /* fall through and refetch */
+    }
+  }
+  const wikitext = await fetcher(title);
+  const rows = parseCareerStats(wikitext);
+  if (!existsSync(CACHE_DIR)) mkdirSync(CACHE_DIR, { recursive: true });
+  writeFileSync(file, JSON.stringify(rows));
   return rows;
 }

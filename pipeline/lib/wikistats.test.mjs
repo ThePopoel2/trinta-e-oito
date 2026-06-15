@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseCareerStats } from "./wikistats.mjs";
+import { parseCareerStats, statsForTitle, _setFetcher } from "./wikistats.mjs";
 
 const TABLE = `
 {| class="wikitable"
@@ -30,5 +30,21 @@ describe("parseCareerStats", () => {
   });
   it("returns [] for an article with no stats table", () => {
     expect(parseCareerStats("Just prose, no table.")).toEqual([]);
+  });
+});
+
+describe("statsForTitle", () => {
+  it("fetches wikitext via the injected fetcher and parses it", async () => {
+    _setFetcher(async (title) => {
+      expect(title).toBe("Frank Lampard");
+      return `{| class="wikitable"
+|-
+! Club !! Season !! Division !! Apps !! Goals
+|-
+| [[West Ham United F.C.|West Ham United]] || 1996–97 || Premier League || 13 || 0
+|}`;
+    });
+    const rows = await statsForTitle("Frank Lampard");
+    expect(rows[0]).toMatchObject({ club: "West Ham United", season: "1996-97", apps: 13 });
   });
 });
