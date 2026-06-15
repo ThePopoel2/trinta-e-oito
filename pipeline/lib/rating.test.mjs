@@ -57,3 +57,50 @@ describe("teamQuality", () => {
     expect(teamQuality("DEF", null)).toBe(0.5);
   });
 });
+
+import { rateSeason } from "./rating.mjs";
+
+const base = { league: "Premier League", leagueGames: 38, age: 27, sitelinks: 20, peak: null,
+  season: null, stint: null, defense: null };
+
+describe("rateSeason", () => {
+  it("rates a prolific forward season highly and tags it 'season'", () => {
+    const r = rateSeason({ ...base, position: "FWD",
+      season: { apps: 34, goals: 28, assists: 8, cleanSheets: null },
+      defense: { cleanSheetRate: 0.3, goalsConcededPerGame: 1.1, tablePosition: 2, tableSize: 20 } });
+    expect(r.tier).toBe("season");
+    expect(r.ovr).toBeGreaterThan(88);
+  });
+  it("rates a fringe season low even for a famous player", () => {
+    const r = rateSeason({ ...base, position: "FWD", sitelinks: 180,
+      season: { apps: 13, goals: 2, assists: 0, cleanSheets: null } });
+    expect(r.ovr).toBeLessThan(78);
+  });
+  it("rates an elite keeper on clean sheets, not goals", () => {
+    const r = rateSeason({ ...base, position: "GK",
+      season: { apps: 38, goals: 0, assists: 0, cleanSheets: 21 },
+      defense: { cleanSheetRate: 0.55, goalsConcededPerGame: 0.7, tablePosition: 1, tableSize: 20 } });
+    expect(r.ovr).toBeGreaterThan(86);
+  });
+  it("rates a regular defender on a strong defence well despite no goals", () => {
+    const r = rateSeason({ ...base, position: "DEF",
+      season: { apps: 36, goals: 1, assists: 1, cleanSheets: null },
+      defense: { cleanSheetRate: 0.5, goalsConcededPerGame: 0.7, tablePosition: 1, tableSize: 20 } });
+    expect(r.ovr).toBeGreaterThan(82);
+  });
+  it("falls back to the stint tier when no per-season row exists", () => {
+    const r = rateSeason({ ...base, position: "FWD", stint: { apps: 60, goals: 30, years: 2 } });
+    expect(r.tier).toBe("stint");
+  });
+  it("falls back to fame when there is no stat at all", () => {
+    const r = rateSeason({ ...base, position: "MID", sitelinks: 120 });
+    expect(r.tier).toBe("fame");
+    expect(r.ovr).toBeGreaterThan(80);
+  });
+  it("respects anchor rails", () => {
+    const r = rateSeason({ ...base, position: "FWD", peak: 97,
+      season: { apps: 5, goals: 0, assists: 0, cleanSheets: null } });
+    expect(r.ovr).toBeGreaterThanOrEqual(75);
+    expect(r.ovr).toBeLessThanOrEqual(97);
+  });
+});

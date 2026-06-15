@@ -150,3 +150,53 @@ export function deriveAttDef(pos, ovr) {
       return { att: c(ovr - 5), def: c(ovr - 5) };
   }
 }
+
+// Per-position weights for the 0..1 quality blend (availability / performance / team).
+const POS_WEIGHTS = {
+  FWD: { a: 0.25, p: 0.60, t: 0.15 },
+  MID: { a: 0.35, p: 0.45, t: 0.20 },
+  DEF: { a: 0.45, p: 0.10, t: 0.45 },
+  GK:  { a: 0.40, p: 0.60, t: 0.00 },
+};
+const FLOOR = 50;   // OVR at quality 0
+const RANGE = 45;   // OVR span across quality 0..1 (tuned later in calibration)
+
+function perf(position, s) {
+  if (position === "GK") return keeperScore(s.cleanSheets, s.apps, s.teamCleanSheetRate);
+  return outputScore(position, s.goals, s.assists, s.apps);
+}
+
+/** The full season-authentic rating. Tiers: season > stint > fame. League
+ * adjustment is applied exactly once (the fame base here is league-adj-free). */
+export function rateSeason(input) {
+  const { position, age, league, sitelinks, leagueGames, season, stint, defense, peak } = input;
+  const w = POS_WEIGHTS[position] ?? POS_WEIGHTS.MID;
+  let ovr;
+  let tier;
+
+  if (season) {
+    tier = "season";
+    const A = availability(season.apps, leagueGames);
+    const P = perf(position, { ...season, teamCleanSheetRate: defense?.cleanSheetRate ?? null });
+    const T = teamQuality(position, defense);
+    const Q = w.a * A + w.p * P + w.t * T;
+    ovr = FLOOR + Q * RANGE;
+  } else if (stint) {
+    tier = "stint";
+    const A = availability(stint.apps / Math.max(1, stint.years), leagueGames);
+    const P = outputScore(position, stint.goals, null, Math.max(1, stint.apps));
+    const T = teamQuality(position, defense);
+    const Q = 0.8 * (w.a * A + w.p * P + w.t * T) + 0.2 * 0.5;
+    ovr = FLOOR + Q * RANGE;
+  } else {
+    tier = "fame";
+    // league-adj-free fame base; the shared LEAGUE_ADJ below applies it once
+    const sl = Math.max(1, sitelinks || 0);
+    ovr = clamp(48 + 5.5 * Math.log2(sl), 48, 93);
+  }
+
+  ovr += ageAdj(age);
+  ovr += LEAGUE_ADJ[league] ?? 0;
+  if (peak != null) ovr = Math.max(peak - 22, Math.min(peak, ovr));
+  return { ovr: clamp(ovr, 48, 99), tier };
+}
