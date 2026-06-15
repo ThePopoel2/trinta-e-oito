@@ -1,5 +1,25 @@
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
 
+/** 0..1 share of a full league season the player started. */
+export function availability(apps, leagueGames) {
+  if (!apps || !leagueGames || apps < 0) return 0;
+  return Math.min(1, apps / leagueGames);
+}
+
+// Goals+assists per appearance that count as an "elite" season, by position.
+const OUTPUT_ELITE = { FWD: 1.0, MID: 0.6, DEF: 0.4, GK: 1 };
+
+/** 0..1 attacking output, benchmarked by position. Defenders get a gentle
+ * scale so a scoring full-back is a small bonus, not a striker. */
+export function outputScore(position, goals, assists, apps) {
+  if (!apps || apps <= 0) return 0;
+  const ga = (goals || 0) + (assists || 0);
+  const perApp = ga / apps;
+  const elite = OUTPUT_ELITE[position] ?? 1;
+  const raw = Math.min(1, perApp / elite);
+  return position === "DEF" ? raw * 0.5 : raw;
+}
+
 // League strength nudge (cross-league fairness; J1 discounted vs big-5).
 export const LEAGUE_ADJ = {
   "Premier League": 1,
