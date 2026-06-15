@@ -16,9 +16,9 @@ Goal: a **season-authentic, performance-first** rating where a player's number r
 
 ## Data sources
 
-1. **Wikipedia per-season career statistics (primary, new).** Each player already has a Wikidata QID and an English Wikipedia sitelink. Fetch the article wikitext via the official MediaWiki API and parse the "Club career statistics" table for per-season **league apps + goals** (and **assists** where the table includes them). Legal: official API, CC BY-SA. Coverage: high for notable players, tails off for the obscure.
+1. **Wikipedia per-season career statistics (primary, new).** Each player already has a Wikidata QID and an English Wikipedia sitelink. Fetch the article wikitext via the official MediaWiki API and parse the "Club career statistics" table for per-season **league apps + goals**, **assists** where the table includes them, and **clean sheets** where the table is a goalkeeper table that includes that column. Legal: official API, CC BY-SA. Coverage: high for notable players, tails off for the obscure.
 
-2. **football-data.co.uk team defensive stats (new, supporting).** Free CSVs for the big-5 leagues from 1993/94. Compute, per `(team, season)`: **clean sheets** and **goals conceded** from match results. Legal: free download for use. Coverage: big-5 only (no J-League), clean-sheet/goals-conceded available from 1993/94 (those need only final scores).
+2. **football-data.co.uk team defensive stats (new, supporting).** Free CSVs for the big-5 leagues from 1993/94. Compute, per `(team, season)`: **clean sheets** and **goals conceded** from match results, attributed to the regular keeper / back line. Legal: free download for use. Coverage: big-5 only (no J-League), available from 1993/94 (needs only final scores). This is the player-level-clean-sheet fallback when the Wikipedia table lacks the column, and the defensive-quality signal for outfield defenders.
 
 3. **Wikidata per-stint apps/goals (existing, fallback).** Already crawled (P54 + P1350/P1351). Used when a Wikipedia per-season row is missing but stint data exists.
 
@@ -33,7 +33,9 @@ Explicitly **out** (covered, rejected): StatsBomb Open Data (player-level xG/tac
 For a player at `(club, season, position)`, compute three signals, each normalized 0..1:
 
 - **Availability `A`** — `leagueApps / fullSeasonGames` (full season ≈ league size, default ~36). Regular starter (A ≥ 0.6) ≫ rotation (0.3–0.6) ≫ fringe (< 0.3).
-- **Output `O`** — `(goals + assists) / appearances`, benchmarked **by position**. FWD elite ≈ 0.8, MID elite ≈ 0.5, DEF/GK treated as a small bonus only. Where assists are absent (older tables), use goals-primary.
+- **Output `O`** — by position:
+  - **FWD / MID:** `(goals + assists) / appearances`, benchmarked (FWD elite ≈ 0.8, MID elite ≈ 0.5). Where assists are absent (older tables), goals-primary.
+  - **GK:** **clean-sheet rate** — player-level from the Wikipedia table where present, else the team's clean-sheet rate (football-data.co.uk) attributed to the keeper if they were the regular starter (availability ≥ ~0.6). A scoring/assisting outfield contribution for DEF is a small bonus only.
 - **Team quality `T`** —
   - **DEF / GK:** primarily **defensive record** — clean-sheet rate and goals-conceded-per-game from football-data.co.uk (inverted, normalized), where covered; fall back to **final league position** (already stored) for J-League and pre-1993.
   - **FWD / MID:** final league position only (minor weight).
@@ -77,9 +79,13 @@ Each player-season rating records which tier produced it (for debugging/validati
 
 It reports pass/fail per checkpoint plus distribution health (median, % ≥ 85, % ≤ 60, position-mix sanity). "SATO" = the reference set passes and the distribution is sane. This gates the overhaul and catches future regressions. Reuses/extends the existing `pipeline/check-ratings.mjs`.
 
+## Signals we deliberately exclude, and why
+
+- **Tackles, interceptions, successful dribbles, xG, pass completion** — not used. These are not a cost or legality problem; the data **does not exist** for most of our timespan. Per-player event stats were only collected from ~2017-18 onward (Opta/StatsBomb), and even then only via ToS-restricted scraping (FBref/Understat), a few open competitions (StatsBomb Open Data), or paid licenses — never free, legal, and comprehensive. For 1990–2016 there is no such data at any price; it was never recorded. EA/FIFA rate those eras by scout judgment for the same reason. We use only signals that were actually recorded across the era: apps, goals, assists, clean sheets, team defensive record, age, league.
+
 ## Honest limits (documented, surfaced on /methodology)
 
-- No free player-level defensive/passing/xG data across all eras → defenders and keepers are rated on availability + team defensive record + age, coarser than forwards.
+- No free player-level defensive/passing/xG data across all eras (see above) → outfield defenders are rated on availability + team defensive record (clean sheets / goals conceded) + age, coarser than forwards and keepers.
 - football-data.co.uk is big-5 only and 1993+ → J-League and pre-1993 defenders/keepers use final-league-position quality only.
 - Assists missing from many older tables → output is goals-primary pre-~2005.
 - Per-season coverage tails off for obscure players → they fall back to stint, then fame.
