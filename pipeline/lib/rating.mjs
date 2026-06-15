@@ -36,7 +36,7 @@ export function teamQuality(position, defense) {
 }
 
 // Goals+assists per appearance that count as an "elite" season, by position.
-const OUTPUT_ELITE = { FWD: 1.0, MID: 0.6, DEF: 0.4, GK: 1 };
+const OUTPUT_ELITE = { FWD: 0.9, MID: 0.55, DEF: 0.4, GK: 1 };
 
 /** 0..1 attacking output, benchmarked by position. Defenders get a gentle
  * scale so a scoring full-back is a small bonus, not a striker. */
@@ -56,7 +56,7 @@ export const LEAGUE_ADJ = {
   "Serie A": 0,
   Bundesliga: 0,
   "Ligue 1": -1,
-  "J1 League": -5,
+  "J1 League": -3,
 };
 
 /**
@@ -160,8 +160,7 @@ const POS_WEIGHTS = {
   DEF: { a: 0.45, p: 0.10, t: 0.45 },
   GK:  { a: 0.40, p: 0.60, t: 0.00 },
 };
-const ANCHOR_GAP = 8;                              // stat-blind anchors floor within this of peak
-const STAT_BLIND = new Set(["GK", "DEF", "MID_DEF"]);
+const ANCHOR_GAP = 3;  // an anchored great who was a regular lands within this of their peak
 
 /** Choose the weight bucket from coarse position + fine role codes (e.g. "CDM",
  * "ST/RW", "CB"). Only midfield splits; everyone else uses their coarse position. */
@@ -173,8 +172,8 @@ export function weightKey(position, role) {
   if (has("CAM") || has("AM") || has("LW") || has("RW") || has("LM") || has("RM") || has("W")) return "MID_ATT";
   return "MID";
 }
-const FLOOR = 50;   // OVR at quality 0
-const RANGE = 45;   // OVR span across quality 0..1 (tuned later in calibration)
+const FLOOR = 52;   // OVR at quality 0
+const RANGE = 45;   // OVR span across quality 0..1
 
 function perf(position, s) {
   if (position === "GK") return keeperScore(s.cleanSheets, s.apps, s.teamCleanSheetRate);
@@ -189,17 +188,18 @@ export function rateSeason(input) {
   const w = POS_WEIGHTS[wk] ?? POS_WEIGHTS.MID;
   let ovr;
   let tier;
+  let A = 0; // availability that season (drives the anchor-floor decision)
 
   if (season) {
     tier = "season";
-    const A = availability(season.apps, leagueGames);
+    A = availability(season.apps, leagueGames);
     const P = perf(position, { ...season, teamCleanSheetRate: defense?.cleanSheetRate ?? null });
     const T = teamQuality(position, defense);
     const Q = w.a * A + w.p * P + w.t * T;
     ovr = FLOOR + Q * RANGE;
   } else if (stint) {
     tier = "stint";
-    const A = availability(stint.apps / Math.max(1, stint.years), leagueGames);
+    A = availability(stint.apps / Math.max(1, stint.years), leagueGames);
     const P = outputScore(position, stint.goals, null, Math.max(1, stint.apps));
     const T = teamQuality(position, defense);
     const Q = 0.8 * (w.a * A + w.p * P + w.t * T) + 0.2 * 0.5;
@@ -214,9 +214,12 @@ export function rateSeason(input) {
   ovr += ageAdj(age);
   ovr += LEAGUE_ADJ[league] ?? 0;
   if (peak != null) {
-    ovr = STAT_BLIND.has(wk)
-      ? Math.min(peak, Math.max(ovr, peak - ANCHOR_GAP)) // stat-blind: floor + cap
-      : Math.max(peak - 22, Math.min(peak, ovr));        // output-measured: cap only
+    // An anchored great who was a regular that season lands near their peak
+    // (the stats often understate them). A genuine fringe season (low
+    // availability) is only capped, so it can still rate honestly low.
+    ovr = A >= 0.5
+      ? Math.min(peak, Math.max(ovr, peak - ANCHOR_GAP))
+      : Math.max(peak - 22, Math.min(peak, ovr));
   }
   return { ovr: clamp(ovr, 48, 99), tier };
 }
