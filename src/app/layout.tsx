@@ -6,6 +6,8 @@ import { NavLinks } from "@/components/NavLinks";
 import { BottomNav } from "@/components/BottomNav";
 import { SoundToggle } from "@/components/SoundToggle";
 import { SWRegister } from "@/components/SWRegister";
+import { SupportLink } from "@/components/Support";
+import { TIP_URL } from "@/lib/site";
 import "./globals.css";
 
 const SUPABASE_ORIGIN = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -108,6 +110,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <div className="hidden sm:block">
                 <NavLinks />
               </div>
+              <SupportLink />
               <SoundToggle />
               <Link
                 href="/supporter"
@@ -156,6 +159,19 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               </Link>
             ))}
           </div>
+          {TIP_URL && (
+            <p>
+              38-0 is free and ad-free, run by one person.{" "}
+              <a
+                href={TIP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-gold underline-offset-2 hover:underline"
+              >
+                ☕ Support the server costs on Ko-fi
+              </a>
+            </p>
+          )}
           <p>
             Names and facts only. No photos, crests, or kits. Not affiliated with any club, league, or
             person. Ratings are original, computed from public record.{" "}

@@ -26,7 +26,7 @@ import { shareCard } from "@/lib/sharecard";
 import { todayKey } from "@/engine";
 import { playFanfare } from "@/lib/sound";
 import { yourMatchTimeline } from "@/engine";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, TIP_URL } from "@/lib/site";
 import { Tracker38, TrackerCell } from "./Tracker38";
 import { LeagueTable } from "./LeagueTable";
 import { LiveMatch } from "./LiveMatch";
@@ -423,10 +423,10 @@ export function SeasonView() {
               </Link>
             </p>
           )}
-          {(final.tier === "PERFECT" || final.tier === "INVINCIBLE") && process.env.NEXT_PUBLIC_TIP_URL && (
+          {final.tier !== "NONE" && TIP_URL && (
             <p className="mt-3 text-xs text-chalk-dim/70">
               Enjoyed this? 38-0 is one person and no ads.{" "}
-              <a href={process.env.NEXT_PUBLIC_TIP_URL} className="text-gold underline-offset-2 hover:underline">
+              <a href={TIP_URL} target="_blank" rel="noopener noreferrer" className="text-gold underline-offset-2 hover:underline">
                 Buy me a coffee ☕
               </a>
             </p>

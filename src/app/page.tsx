@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HomeStats } from "@/components/HomeStats";
 import { ResumeCard } from "@/components/ResumeCard";
+import { SupportPanel } from "@/components/Support";
 
 const FAQ = [
   ["Is 38-0 free?", "Yes. The whole game is free with no ads and no signup. An optional 2.99 supporter pass unlocks cosmetic themes only — nothing competitive is sold."],
@@ -174,6 +175,10 @@ export default function Home() {
           </div>
         ))}
       </section>
+
+      <div className="py-4">
+        <SupportPanel />
+      </div>
 
       <section className="border-t border-pitch-600/40 py-12">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_LD) }} />

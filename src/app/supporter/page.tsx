@@ -3,9 +3,9 @@ import { useState } from "react";
 import { getFounder, saveFounder, getTheme, setTheme, ThemeName } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
 import { ClubEditor } from "@/components/ClubEditor";
+import { SupportPanel } from "@/components/Support";
 
 const CHECKOUT_URL = process.env.NEXT_PUBLIC_CHECKOUT_URL;
-const TIP_URL = process.env.NEXT_PUBLIC_TIP_URL;
 
 const THEMES: { id: ThemeName; name: string; blurb: string; swatch: string }[] = [
   { id: "default", name: "Pitch Night", blurb: "The original floodlit look", swatch: "oklch(0.24 0.024 163)" },
@@ -117,21 +117,7 @@ export default function SupporterPage() {
         </section>
       )}
 
-      {TIP_URL && (
-        <section className="rounded-2xl border border-pitch-600/50 bg-pitch-850 px-5 py-4 text-center">
-          <p className="text-sm text-chalk-dim">
-            Not after the extras, just want to say thanks?{" "}
-            <a
-              href={TIP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-gold underline-offset-4 hover:underline"
-            >
-              Buy me a coffee ☕
-            </a>
-          </p>
-        </section>
-      )}
+      <SupportPanel />
 
       <ClubEditor />
 
