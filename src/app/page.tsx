@@ -80,17 +80,17 @@ export default function Home() {
         </p>
 
         <h1 className="mt-6 font-poster text-[clamp(5rem,24vw,13rem)] leading-[0.92] tracking-wide tnum">
-          <span className="reveal inline-block" style={{ animationDelay: "120ms" }}>
+          <span aria-hidden className="reveal inline-block" style={{ animationDelay: "120ms" }}>
             38
           </span>
           <span
             aria-hidden
             className="draw-bar mx-[0.07em] inline-block h-[0.09em] w-[0.46em] rounded-[0.02em] bg-gold align-[0.33em]"
           />
-          <span className="reveal inline-block" style={{ animationDelay: "320ms" }}>
+          <span aria-hidden className="reveal inline-block" style={{ animationDelay: "320ms" }}>
             0
           </span>
-          <span className="sr-only">to</span>
+          <span className="sr-only">38-0: the unbeaten season, a free browser football game</span>
         </h1>
 
         <p className="reveal mt-7 max-w-xl text-balance text-lg text-chalk-dim" style={{ animationDelay: "430ms" }}>
@@ -135,6 +135,10 @@ export default function Home() {
           All nine game modes →
         </Link>
 
+        <p className="reveal mt-5 text-xs uppercase tracking-[0.2em] text-chalk-dim/60" style={{ animationDelay: "640ms" }}>
+          Free · no signup · plays in your browser
+        </p>
+
         <ResumeCard />
 
         <HomeStats />
@@ -170,7 +174,7 @@ export default function Home() {
         ).map(([n, title, copy]) => (
           <div key={n}>
             <div className="font-display text-sm tnum text-grass">{n}</div>
-            <h3 className="mt-2 font-display text-lg font-semibold">{title}</h3>
+            <h2 className="mt-2 font-display text-lg font-semibold">{title}</h2>
             <p className="mt-1.5 text-sm leading-relaxed text-chalk-dim">{copy}</p>
           </div>
         ))}

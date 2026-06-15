@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { LEAGUE_SLUGS } from "@/lib/leagues";
 import { clubsBySlug, notablePlayers, seasonsByLeague, seasonYears, nations, versusPairs } from "@/lib/clubdata";
+import { COMPETITORS } from "@/lib/competitors";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
@@ -29,6 +30,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/versus", 0.7),
     page("/methodology", 0.6),
     page("/open-data", 0.6),
+    page("/alternatives", 0.7),
+    ...COMPETITORS.map((c) => page(`/alternatives/${c.slug}`, 0.7)),
     ...seasonYears().map((y) => page(`/best-xi/${y}`, 0.6)),
     ...[...nations().values()].map((v) => page(`/nations/${v.slug}`, 0.5)),
     ...versusPairs().map(({ pair }) => page(`/versus/${pair}`, 0.6)),

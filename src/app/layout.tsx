@@ -19,7 +19,7 @@ const body = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const poster = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton" });
 
 const DESCRIPTION =
-  "Free browser football game: draft an XI from 35 years of real football history, manage it through a 38-game season against the legends, and chase the impossible perfect season - 38 wins, 0 draws, 0 losses.";
+  "Free browser football game. Draft an XI from 35 years of real football history and chase the impossible perfect season: 38 wins, 0 draws, 0 losses.";
 
 import { SITE_URL } from "@/lib/site";
 
@@ -63,6 +63,16 @@ const WEBSITE_LD = {
   },
 };
 
+const ORG_LD = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "38-0",
+  url: SITE_URL,
+  logo: `${SITE_URL}/kofi/avatar`,
+  description:
+    "38-0 is a free, independent browser football game built on open data: draft real historic squads and chase a perfect season.",
+};
+
 const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "VideoGame",
@@ -90,6 +100,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="flex min-h-full flex-col">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_LD) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_LD) }} />
         <script
           dangerouslySetInnerHTML={{
             __html:
@@ -151,6 +162,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               ["/nations", "Nations"],
               ["/versus", "Head-to-heads"],
               ["/records", "Record book"],
+              ["/alternatives", "Free alternatives"],
               ["/methodology", "Methodology"],
               ["/open-data", "Open data"],
             ].map(([href, label]) => (
