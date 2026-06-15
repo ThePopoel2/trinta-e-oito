@@ -93,6 +93,36 @@ export interface XIEntry {
   position: string;
 }
 
+export const DECADES = [1990, 2000, 2010, 2020];
+
+/** The highest-rated XI (4-3-3) across a whole decade — each player's single
+ * best season within the decade, then the strongest eleven. */
+export function bestXIOfDecade(decade: number): XIEntry[] {
+  const pool = new Map<string, XIEntry>();
+  for (const cs of allClubSeasons()) {
+    const y = Number(cs.seasonLabel.slice(0, 4));
+    if (y < decade || y > decade + 9) continue;
+    for (const p of cs.players) {
+      const slug = clubSlug(p.name);
+      const prev = pool.get(slug);
+      if (!prev || p.rating.ovr > prev.ovr) {
+        pool.set(slug, {
+          name: displayName(p.name),
+          slug,
+          ovr: p.rating.ovr,
+          club: cs.clubName,
+          season: cs.seasonLabel,
+          role: p.role ?? p.position,
+          position: p.position,
+        });
+      }
+    }
+  }
+  const all = [...pool.values()].sort((a, b) => b.ovr - a.ovr);
+  const take = (pos: string, n: number) => all.filter((e) => e.position === pos).slice(0, n);
+  return [...take("GK", 1), ...take("DEF", 4), ...take("MID", 3), ...take("FWD", 3)];
+}
+
 /** The highest-rated XI (4-3-3) across all leagues for one starting year. */
 export function bestXIOfYear(year: number): XIEntry[] {
   const pool = new Map<string, XIEntry>();

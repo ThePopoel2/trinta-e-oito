@@ -4,6 +4,7 @@ import { notablePlayers, clubSlug } from "@/lib/clubdata";
 import { LEAGUE_SLUGS } from "@/lib/leagues";
 import { SITE_URL } from "@/lib/site";
 import { ovrTextClass } from "@/components/tokens";
+import { RatingSparkline } from "@/components/RatingSparkline";
 
 export const dynamic = "force-static";
 export const dynamicParams = false;
@@ -40,6 +41,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
   const peak = career.reduce((a, b) => (b.ovr >= a.ovr ? b : a));
   const clubs = [...new Set(career.map((s) => s.cs.clubName))];
 
+  // one point per season (highest OVR if a transfer split the season), chronological
+  const bySeason = new Map<string, number>();
+  for (const s of career) bySeason.set(s.cs.seasonLabel, Math.max(bySeason.get(s.cs.seasonLabel) ?? 0, s.ovr));
+  const sparkPoints = [...bySeason.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([season, ovr]) => ({ season, ovr }));
+
   const breadcrumbs = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -72,6 +80,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ slug: s
           Guess the XI
         </Link>
       </div>
+
+      <RatingSparkline points={sparkPoints} />
 
       <h2 className="mt-10 font-display text-lg font-semibold">Career, season by season</h2>
       <div className="mt-3 overflow-hidden rounded-xl border border-pitch-600/50">

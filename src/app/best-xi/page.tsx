@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { bestXIOfYear, seasonYears } from "@/lib/clubdata";
+import { bestXIOfYear, seasonYears, DECADES } from "@/lib/clubdata";
 
 export const dynamic = "force-static";
 
@@ -23,7 +23,22 @@ export default function BestXIIndex() {
         Computed from the ratings, not voted. Pick a year — your birth year is the classic argument
         starter.
       </p>
-      <div className="mt-6 grid grid-cols-4 gap-2 sm:grid-cols-6">
+
+      <h2 className="mt-7 font-display text-lg font-semibold">Team of the decade</h2>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {DECADES.map((d) => (
+          <Link
+            key={d}
+            href={`/team-of-the-decade/${d}s`}
+            className="rounded-xl border border-gold/40 bg-gold/5 py-3 text-center font-display font-bold tnum text-gold transition-colors hover:border-gold/70"
+          >
+            {d}s
+          </Link>
+        ))}
+      </div>
+
+      <h2 className="mt-8 font-display text-lg font-semibold">Or a single year</h2>
+      <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6">
         {years.map((y) => {
           const st = bestXIOfYear(y)[10];
           return (

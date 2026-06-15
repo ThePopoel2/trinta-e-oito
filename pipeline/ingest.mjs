@@ -280,7 +280,7 @@ async function buildClubSeason(clubLabel, league, seasonLabel, era, winStart, wi
       ? { cleanSheetRate: teamDef.cleanSheets / teamDef.matches, goalsConcededPerGame: teamDef.goalsConceded / teamDef.matches, tablePosition: teamDef.tablePosition, tableSize: teamDef.tableSize }
       : null;
     const prof = rolesOf([...p.pos]);
-    const { ovr, tier } = rateSeason({
+    const { ovr } = rateSeason({
       position: p.bucket, role: prof.role, age, league, sitelinks: p.sitelinks,
       leagueGames: LEAGUE_GAMES[league] ?? 38,
       season, stint, defense, peak,
@@ -292,7 +292,6 @@ async function buildClubSeason(clubLabel, league, seasonLabel, era, winStart, wi
       position: p.bucket,
       nationality: cleanNat(p.nat),
       rating: { ovr, att, def },
-      ratingTier: tier,
       sl: p.sitelinks,
       a: age,
       ps: prof.buckets.map((b) => BUCKET_LETTER[b]).join(""),
