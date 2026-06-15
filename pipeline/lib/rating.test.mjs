@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { availability, outputScore, keeperScore, teamQuality } from "./rating.mjs";
+import { weightKey } from "./rating.mjs";
 
 describe("availability", () => {
   it("is 1 for an ever-present starter and scales down", () => {
@@ -102,5 +103,35 @@ describe("rateSeason", () => {
       season: { apps: 5, goals: 0, assists: 0, cleanSheets: null } });
     expect(r.ovr).toBeGreaterThanOrEqual(75);
     expect(r.ovr).toBeLessThanOrEqual(97);
+  });
+});
+
+describe("role-aware MID weighting + position-aware anchor floor", () => {
+  const base2 = { league: "Premier League", leagueGames: 38, age: 27, sitelinks: 20, peak: null, season: null, stint: null, defense: null };
+
+  it("classifies midfield roles", () => {
+    expect(weightKey("MID", "CDM")).toBe("MID_DEF");
+    expect(weightKey("MID", "CAM/RW")).toBe("MID_ATT");
+    expect(weightKey("MID", "CM")).toBe("MID");
+    expect(weightKey("DEF", "CB")).toBe("DEF");
+  });
+
+  it("rates a holding midfielder on availability + team, not goals", () => {
+    const r = rateSeason({ ...base2, position: "MID", role: "CDM",
+      season: { apps: 34, goals: 1, assists: 0, cleanSheets: null },
+      defense: { cleanSheetRate: 0.5, goalsConcededPerGame: 0.8, tablePosition: 1, tableSize: 20 } });
+    expect(r.ovr).toBeGreaterThan(80);
+  });
+
+  it("anchor-floors a stat-blind great (defensive mid) toward peak", () => {
+    const r = rateSeason({ ...base2, position: "MID", role: "CDM", peak: 88,
+      season: { apps: 30, goals: 1, assists: 0, cleanSheets: null } });
+    expect(r.ovr).toBeGreaterThanOrEqual(80); // peak - 8
+  });
+
+  it("does NOT anchor-floor a forward's fringe season (output is valid)", () => {
+    const r = rateSeason({ ...base2, position: "FWD", peak: 90,
+      season: { apps: 12, goals: 1, assists: 0, cleanSheets: null } });
+    expect(r.ovr).toBeLessThan(80);
   });
 });

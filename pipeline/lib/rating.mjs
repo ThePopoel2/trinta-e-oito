@@ -154,10 +154,25 @@ export function deriveAttDef(pos, ovr) {
 // Per-position weights for the 0..1 quality blend (availability / performance / team).
 const POS_WEIGHTS = {
   FWD: { a: 0.25, p: 0.60, t: 0.15 },
-  MID: { a: 0.35, p: 0.45, t: 0.20 },
+  MID: { a: 0.35, p: 0.45, t: 0.20 },     // generic central midfielder
+  MID_DEF: { a: 0.45, p: 0.15, t: 0.40 }, // holding / defensive mid -> rated like a defender
+  MID_ATT: { a: 0.28, p: 0.57, t: 0.15 }, // attacking mid / winger -> output-led
   DEF: { a: 0.45, p: 0.10, t: 0.45 },
   GK:  { a: 0.40, p: 0.60, t: 0.00 },
 };
+const ANCHOR_GAP = 8;                              // stat-blind anchors floor within this of peak
+const STAT_BLIND = new Set(["GK", "DEF", "MID_DEF"]);
+
+/** Choose the weight bucket from coarse position + fine role codes (e.g. "CDM",
+ * "ST/RW", "CB"). Only midfield splits; everyone else uses their coarse position. */
+export function weightKey(position, role) {
+  if (position !== "MID") return position;
+  const codes = (role || "").toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+  const has = (c) => codes.includes(c);
+  if (has("CDM") || has("DM")) return "MID_DEF";
+  if (has("CAM") || has("AM") || has("LW") || has("RW") || has("LM") || has("RM") || has("W")) return "MID_ATT";
+  return "MID";
+}
 const FLOOR = 50;   // OVR at quality 0
 const RANGE = 45;   // OVR span across quality 0..1 (tuned later in calibration)
 
@@ -169,8 +184,9 @@ function perf(position, s) {
 /** The full season-authentic rating. Tiers: season > stint > fame. League
  * adjustment is applied exactly once (the fame base here is league-adj-free). */
 export function rateSeason(input) {
-  const { position, age, league, sitelinks, leagueGames, season, stint, defense, peak } = input;
-  const w = POS_WEIGHTS[position] ?? POS_WEIGHTS.MID;
+  const { position, role, age, league, sitelinks, leagueGames, season, stint, defense, peak } = input;
+  const wk = weightKey(position, role);
+  const w = POS_WEIGHTS[wk] ?? POS_WEIGHTS.MID;
   let ovr;
   let tier;
 
@@ -197,6 +213,10 @@ export function rateSeason(input) {
 
   ovr += ageAdj(age);
   ovr += LEAGUE_ADJ[league] ?? 0;
-  if (peak != null) ovr = Math.max(peak - 22, Math.min(peak, ovr));
+  if (peak != null) {
+    ovr = STAT_BLIND.has(wk)
+      ? Math.min(peak, Math.max(ovr, peak - ANCHOR_GAP)) // stat-blind: floor + cap
+      : Math.max(peak - 22, Math.min(peak, ovr));        // output-measured: cap only
+  }
   return { ovr: clamp(ovr, 48, 99), tier };
 }

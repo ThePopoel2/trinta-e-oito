@@ -279,13 +279,13 @@ async function buildClubSeason(clubLabel, league, seasonLabel, era, winStart, wi
     const defense = teamDef
       ? { cleanSheetRate: teamDef.cleanSheets / teamDef.matches, goalsConcededPerGame: teamDef.goalsConceded / teamDef.matches, tablePosition: teamDef.tablePosition, tableSize: teamDef.tableSize }
       : null;
+    const prof = rolesOf([...p.pos]);
     const { ovr, tier } = rateSeason({
-      position: p.bucket, age, league, sitelinks: p.sitelinks,
+      position: p.bucket, role: prof.role, age, league, sitelinks: p.sitelinks,
       leagueGames: LEAGUE_GAMES[league] ?? 38,
       season, stint, defense, peak,
     });
     const { att, def } = deriveAttDef(p.bucket, ovr);
-    const prof = rolesOf([...p.pos]);
     out.push({
       id: `${id}-${slug(p.name)}-${i}`,
       name: p.name,
