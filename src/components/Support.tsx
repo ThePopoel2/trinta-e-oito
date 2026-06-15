@@ -1,6 +1,7 @@
 import { TIP_URL } from "@/lib/site";
 
-/** Compact header support link (only renders when a Ko-fi URL is set). */
+/** Compact header support link (only renders when a Ko-fi URL is set).
+ * Always visible: icon-only on phones, icon + label from sm up. */
 export function SupportLink() {
   if (!TIP_URL) return null;
   return (
@@ -9,9 +10,9 @@ export function SupportLink() {
       target="_blank"
       rel="noopener noreferrer"
       title="Support the server costs on Ko-fi"
-      className="hidden items-center gap-1 rounded-full bg-gold/15 px-3 py-1.5 text-xs font-semibold text-gold ring-1 ring-gold/40 transition-colors hover:bg-gold hover:text-pitch-900 sm:inline-flex"
+      className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1.5 text-xs font-semibold text-gold ring-1 ring-gold/40 transition-colors hover:bg-gold hover:text-pitch-900 sm:px-3"
     >
-      ☕ Support
+      ☕<span className="hidden sm:inline">Support</span>
     </a>
   );
 }
