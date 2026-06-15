@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseFootballData } from "./defense.mjs";
+import { parseFootballData, mapClubName } from "./defense.mjs";
 
 const CSV = `Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,FTR
 E0,12/08/95,Arsenal,Chelsea,2,0,H
@@ -15,5 +15,16 @@ describe("parseFootballData", () => {
     expect(arsenal).toMatchObject({ matches: 3, goalsConceded: 1, cleanSheets: 2 });
     expect(arsenal.tablePosition).toBe(1);
     expect(arsenal.tableSize).toBe(3);
+  });
+});
+
+describe("mapClubName", () => {
+  it("maps football-data names to our club names", () => {
+    expect(mapClubName("Man United")).toBe("Manchester United");
+    expect(mapClubName("Tottenham")).toBe("Tottenham Hotspur");
+    expect(mapClubName("Ein Frankfurt")).toBe("Eintracht Frankfurt");
+  });
+  it("passes through unmapped names unchanged", () => {
+    expect(mapClubName("Arsenal")).toBe("Arsenal");
   });
 });
