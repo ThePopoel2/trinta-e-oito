@@ -8,8 +8,10 @@ import { sparql, qid } from "./lib/sparql.mjs";
 import { primaryPosition, rolesOf } from "./lib/positions.mjs";
 
 const BUCKET_LETTER = { GK: "G", DEF: "D", MID: "M", FWD: "F" };
-import { ratingFor, deriveAttDef, stintAdj } from "./lib/rating.mjs";
-import { STAR_PEAKS, starRating } from "./lib/stars.mjs";
+import { rateSeason, deriveAttDef } from "./lib/rating.mjs";
+import { STAR_PEAKS } from "./lib/stars.mjs";
+import { statsForTitle } from "./lib/wikistats.mjs";
+import { defenseFor } from "./lib/defense.mjs";
 
 export const matchedStars = new Set();
 
@@ -32,6 +34,7 @@ const GATE = { GK: 1, DEF: 4, MID: 3, FWD: 3 };
 const CAPS = { GK: 2, DEF: 6, MID: 6, FWD: 5 };
 
 const slug = (s) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+const foldClub = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function seasonStr(y) {
   const e = y + 1;
@@ -242,7 +245,9 @@ function stintFor(intervals, winStart, winEnd) {
   return best;
 }
 
-function buildClubSeason(clubLabel, league, seasonLabel, era, winStart, winEnd, midYear, players) {
+async function buildClubSeason(clubLabel, league, seasonLabel, era, winStart, winEnd, midYear, players) {
+  const defenseMap = await defenseFor(league, seasonLabel); // Map or empty
+  const LEAGUE_GAMES = { "Premier League": 38, "La Liga": 38, "Serie A": 38, Bundesliga: 34, "Ligue 1": 38, "J1 League": 34 };
   const cands = [...players.values()].filter((p) => p.name && inSeason(p.intervals, winStart, winEnd));
   const byBucket = { GK: [], DEF: [], MID: [], FWD: [] };
   for (const p of cands) byBucket[primaryPosition([...p.pos])].push(p);
@@ -253,32 +258,48 @@ function buildClubSeason(clubLabel, league, seasonLabel, era, winStart, winEnd, 
   for (const b of Object.keys(GATE)) if ((counts[b] || 0) < GATE[b]) return null;
 
   const name = cleanName(clubLabel);
+  const teamDef = defenseMap.get(name) ?? null;
+  const fullPos = teamDef?.tablePosition ?? 0;
   const id = `${slug(name)}-${seasonLabel}`;
-  const out = chosen.map((p, i) => {
+  const out = [];
+  for (let i = 0; i < chosen.length; i++) {
+    const p = chosen[i];
     const age = p.dobYear ? midYear - p.dobYear : null;
-    const peak = STAR_PEAKS[p.name];
+    const peak = STAR_PEAKS[p.name] ?? null;
     if (peak) matchedStars.add(p.name);
-    const base = peak ? starRating(peak, age, league) : ratingFor(p.sitelinks, league, age);
-    // season-authenticity: his actual record at THIS club damps or earns the rating
-    const stint = stintFor(p.intervals, winStart, winEnd);
-    const adj = stintAdj(stint, p.bucket);
-    let ovr = Math.max(48, Math.min(99, base + adj));
-    if (peak) ovr = Math.max(peak - 22, Math.min(peak, ovr)); // anchored stars stay within a sane band
+    const wikiRows = await statsForTitle(p.name);
+    const sRow = wikiRows.find((r) => r.season === seasonLabel && foldClub(r.club) === foldClub(name));
+    const season = sRow
+      ? { apps: sRow.apps, goals: sRow.goals, assists: sRow.assists, cleanSheets: sRow.cleanSheets }
+      : null;
+    const stintIv = stintFor(p.intervals, winStart, winEnd);
+    const stint = stintIv && stintIv.apps != null
+      ? { apps: stintIv.apps, goals: stintIv.goals ?? 0, years: Math.max(1, (Number(stintIv.end?.slice(0, 4)) || Number(winEnd.slice(0, 4))) - (Number(stintIv.start?.slice(0, 4)) || Number(winStart.slice(0, 4)))) }
+      : null;
+    const defense = teamDef
+      ? { cleanSheetRate: teamDef.cleanSheets / teamDef.matches, goalsConcededPerGame: teamDef.goalsConceded / teamDef.matches, tablePosition: teamDef.tablePosition, tableSize: teamDef.tableSize }
+      : null;
+    const { ovr, tier } = rateSeason({
+      position: p.bucket, age, league, sitelinks: p.sitelinks,
+      leagueGames: LEAGUE_GAMES[league] ?? 38,
+      season, stint, defense, peak,
+    });
     const { att, def } = deriveAttDef(p.bucket, ovr);
     const prof = rolesOf([...p.pos]);
-    return {
+    out.push({
       id: `${id}-${slug(p.name)}-${i}`,
       name: p.name,
       position: p.bucket,
       nationality: cleanNat(p.nat),
       rating: { ovr, att, def },
+      ratingTier: tier,
       sl: p.sitelinks,
       a: age,
       ps: prof.buckets.map((b) => BUCKET_LETTER[b]).join(""),
       r: prof.role,
-    };
-  });
-  return { id, clubName: name, seasonLabel, era, finalPosition: 0, league, players: out, source: "wikidata" };
+    });
+  }
+  return { id, clubName: name, seasonLabel, era, finalPosition: fullPos, league, players: out, source: "wikidata" };
 }
 
 async function labelsFor(qids) {
@@ -335,13 +356,13 @@ async function main() {
   for (const sc of seasonClubs) {
     for (const cq of sc.clubs) {
       try {
-        let cs = buildClubSeason(labels.get(cq) || cq, sc.league, sc.seasonLabel, Math.floor(sc.y / 10) * 10, `${sc.y}-07-01`, `${sc.y + 1}-06-30`, sc.y, await mem(cq));
+        let cs = await buildClubSeason(labels.get(cq) || cq, sc.league, sc.seasonLabel, Math.floor(sc.y / 10) * 10, `${sc.y}-07-01`, `${sc.y + 1}-06-30`, sc.y, await mem(cq));
         if (!cs && labels.get(cq)) {
           // squad gate failed: possibly a squadless men's-team item; retry via its label
           if (!altOf.has(cq)) altOf.set(cq, await resolveClub(labels.get(cq)));
           const alt = altOf.get(cq);
           if (alt && alt !== cq) {
-            cs = buildClubSeason(labels.get(cq), sc.league, sc.seasonLabel, Math.floor(sc.y / 10) * 10, `${sc.y}-07-01`, `${sc.y + 1}-06-30`, sc.y, await mem(alt));
+            cs = await buildClubSeason(labels.get(cq), sc.league, sc.seasonLabel, Math.floor(sc.y / 10) * 10, `${sc.y}-07-01`, `${sc.y + 1}-06-30`, sc.y, await mem(alt));
             if (cs) console.log(`\n  label-rescued ${labels.get(cq)} (${cq} -> ${alt})`);
           }
         }
@@ -359,7 +380,7 @@ async function main() {
     try {
       const players = await mem(cq);
       for (let y = 1993; y <= 2025; y++) {
-        const cs = buildClubSeason(labels.get(cq) || cq, "J1 League", String(y), Math.floor(y / 10) * 10, `${y}-01-01`, `${y}-12-31`, y, players);
+        const cs = await buildClubSeason(labels.get(cq) || cq, "J1 League", String(y), Math.floor(y / 10) * 10, `${y}-01-01`, `${y}-12-31`, y, players);
         if (cs) byId.set(cs.id, cs);
       }
     } catch (e) {
@@ -377,7 +398,27 @@ async function main() {
   if (unmatched.length) console.log(`UNMATCHED anchors (check label spelling):\n  ${unmatched.join("\n  ")}`);
 }
 
-main().catch((e) => {
-  console.error("FAILED:", e);
-  process.exit(1);
-});
+if (process.argv.includes("--one")) {
+  // Smoke-run: build a single known Premier League club-season (Arsenal 2003-04)
+  // and print players with OVR + ratingTier. Uses real network (Wikipedia + football-data).
+  (async () => {
+    try {
+      const arsenalQid = "Q9617"; // Arsenal F.C. on Wikidata
+      const players = processMemberships(await clubRows(arsenalQid));
+      const cs = await buildClubSeason("Arsenal F.C.", "Premier League", "2003-04", 2000, "2003-07-01", "2004-06-30", 2003, players);
+      if (!cs) { console.log("No club-season built (gate failed)"); process.exit(1); }
+      console.log(`\n=== ${cs.clubName} ${cs.seasonLabel} (finalPosition: ${cs.finalPosition}) ===`);
+      for (const p of cs.players) {
+        console.log(`  ${p.position} | ${p.name} | ovr=${p.rating.ovr} | tier=${p.ratingTier}`);
+      }
+    } catch (e) {
+      console.error("FAILED:", e);
+      process.exit(1);
+    }
+  })();
+} else {
+  main().catch((e) => {
+    console.error("FAILED:", e);
+    process.exit(1);
+  });
+}
