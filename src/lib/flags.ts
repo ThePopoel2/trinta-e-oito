@@ -10,7 +10,7 @@ const ISO: Record<string, string> = {
   Comoros: "KM", Congo: "CG", "Costa Rica": "CR", Croatia: "HR", Cuba: "CU",
   Curaçao: "CW", Cyprus: "CY", "Czech Republic": "CZ", Czechia: "CZ",
   "Democratic Republic of the Congo": "CD", Denmark: "DK", Ecuador: "EC",
-  Egypt: "EG", England: "GB", "Equatorial Guinea": "GQ", Estonia: "EE",
+  Egypt: "EG", "Equatorial Guinea": "GQ", Estonia: "EE",
   Finland: "FI", France: "FR", Gabon: "GA", Georgia: "GE", Germany: "DE",
   Ghana: "GH", Greece: "GR", Grenada: "GD", Guadeloupe: "GP", Guatemala: "GT",
   Guinea: "GN", "Guinea-Bissau": "GW", Haiti: "HT", Honduras: "HN",
