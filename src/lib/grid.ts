@@ -69,6 +69,26 @@ export function buildIndex(clubSeasons: ClubSeason[]): GridIndex {
   return { playerClubs, clubMembers, nationOf, display, topClub, rarity, clubLabel, clubSeasonCount, nationCount };
 }
 
+export type GridCol =
+  | { kind: "club"; slug: string; label: string }
+  | { kind: "nation"; nation: string; label: string };
+
+/** Does this player satisfy the row club AND the column criterion? */
+export function cellMatch(index: GridIndex, key: string, rowSlug: string, col: GridCol): boolean {
+  const clubs = index.playerClubs.get(key);
+  if (!clubs || !clubs.has(rowSlug)) return false;
+  return col.kind === "club" ? clubs.has(col.slug) : index.nationOf.get(key) === col.nation;
+}
+
+/** How many players in our data satisfy this cell (for solvability checks). */
+export function cellCount(index: GridIndex, rowSlug: string, col: GridCol): number {
+  const members = index.clubMembers.get(rowSlug);
+  if (!members) return 0;
+  let n = 0;
+  for (const key of members) if (cellMatch(index, key, rowSlug, col)) n++;
+  return n;
+}
+
 /** Map a player's fame to 1..99 rarity points: obscure scores high, famous low.
  *  `sl` = Wikipedia sitelinks (more sitelinks = more famous). When absent
  *  (curated squads, data gaps) fall back to a rating proxy so every valid
