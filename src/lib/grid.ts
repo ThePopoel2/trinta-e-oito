@@ -1,3 +1,74 @@
+import type { ClubSeason, SeedPlayer } from "@/engine";
+import { clubSlug } from "@/lib/slug";
+import { fold } from "@/lib/fold";
+import { displayName } from "@/lib/displayName";
+
+export interface GridIndex {
+  playerClubs: Map<string, Set<string>>;   // player key -> club slugs
+  clubMembers: Map<string, Set<string>>;   // club slug -> player keys
+  nationOf: Map<string, string>;           // player key -> nationality
+  display: Map<string, string>;            // player key -> display name
+  topClub: Map<string, string>;            // player key -> label of best-rated club (autocomplete hint)
+  rarity: Map<string, number>;             // player key -> 1..99
+  clubLabel: Map<string, string>;          // club slug -> club name
+  clubSeasonCount: Map<string, number>;    // club slug -> squad-seasons in data
+  nationCount: Map<string, number>;        // nationality -> distinct players
+}
+
+const NO_NATION = new Set(["", "—", "-"]);
+
+function bucket(m: Map<string, Set<string>>, k: string): Set<string> {
+  let s = m.get(k);
+  if (!s) { s = new Set(); m.set(k, s); }
+  return s;
+}
+
+export function buildIndex(clubSeasons: ClubSeason[]): GridIndex {
+  const playerClubs = new Map<string, Set<string>>();
+  const clubMembers = new Map<string, Set<string>>();
+  const nationOf = new Map<string, string>();
+  const display = new Map<string, string>();
+  const topClub = new Map<string, string>();
+  const clubLabel = new Map<string, string>();
+  const clubSeasonCount = new Map<string, number>();
+  const maxSl = new Map<string, number>();
+  const bestOvr = new Map<string, number>();
+
+  for (const cs of clubSeasons) {
+    const slug = clubSlug(cs.clubName);
+    if (!slug) continue;
+    clubLabel.set(slug, cs.clubName);
+    clubSeasonCount.set(slug, (clubSeasonCount.get(slug) ?? 0) + 1);
+    for (const p of cs.players) {
+      const key = fold(p.name);
+      if (!key) continue;
+      bucket(playerClubs, key).add(slug);
+      bucket(clubMembers, slug).add(key);
+      if (!NO_NATION.has(p.nationality)) nationOf.set(key, p.nationality);
+
+      const prev = display.get(key);
+      if (!prev || p.name.normalize("NFD").length > prev.normalize("NFD").length) display.set(key, p.name);
+
+      const sl = (p as SeedPlayer & { sl?: number }).sl;
+      if (sl != null && sl > (maxSl.get(key) ?? -1)) maxSl.set(key, sl);
+      if (p.rating.ovr > (bestOvr.get(key) ?? -1)) {
+        bestOvr.set(key, p.rating.ovr);
+        topClub.set(key, cs.clubName);
+      }
+    }
+  }
+
+  for (const [key, name] of display) display.set(key, displayName(name));
+
+  const rarity = new Map<string, number>();
+  for (const key of playerClubs.keys()) rarity.set(key, rarityPoints(maxSl.get(key), bestOvr.get(key) ?? 60));
+
+  const nationCount = new Map<string, number>();
+  for (const nat of nationOf.values()) nationCount.set(nat, (nationCount.get(nat) ?? 0) + 1);
+
+  return { playerClubs, clubMembers, nationOf, display, topClub, rarity, clubLabel, clubSeasonCount, nationCount };
+}
+
 /** Map a player's fame to 1..99 rarity points: obscure scores high, famous low.
  *  `sl` = Wikipedia sitelinks (more sitelinks = more famous). When absent
  *  (curated squads, data gaps) fall back to a rating proxy so every valid
