@@ -29,12 +29,25 @@ const ISO: Record<string, string> = {
   Tanzania: "TZ", "The Gambia": "GM", Togo: "TG", "Trinidad and Tobago": "TT",
   Tunisia: "TN", Turkey: "TR", Uganda: "UG", Ukraine: "UA",
   "United Kingdom": "GB", "United States": "US", Uruguay: "UY",
-  Uzbekistan: "UZ", Venezuela: "VE", Wales: "GB", Zambia: "ZM", Zimbabwe: "ZW",
+  Uzbekistan: "UZ", Venezuela: "VE", Zambia: "ZM", Zimbabwe: "ZW",
+};
+
+/** Tag-sequence emoji for a GB subdivision, e.g. "gbeng" -> 🏴󠁧󠁢󠁥󠁮󠁧󠁿. */
+const subdivisionFlag = (code: string): string =>
+  String.fromCodePoint(0x1f3f4, ...[...code].map((c) => 0xe0000 + c.charCodeAt(0)), 0xe007f);
+
+/** Nationalities whose flag isn't a 2-letter regional-indicator pair. */
+const SPECIAL: Record<string, string> = {
+  England: subdivisionFlag("gbeng"),
+  Scotland: subdivisionFlag("gbsct"),
+  Wales: subdivisionFlag("gbwls"),
+  "Northern Ireland": "", // no Unicode emoji flag exists; render nothing
 };
 
 /** Unicode flag emoji for a nationality string; "" when unknown/defunct. */
 export function flagOf(nationality: string | undefined): string {
   if (!nationality) return "";
+  if (nationality in SPECIAL) return SPECIAL[nationality];
   const iso = ISO[nationality];
   if (!iso) return "";
   return String.fromCodePoint(...[...iso].map((c) => 0x1f1a5 + c.charCodeAt(0)));
