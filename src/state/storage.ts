@@ -321,6 +321,22 @@ export function savePuzzleResult(dateKey: string, o: PuzzleOutcome): void {
   write(PUZZLE_KEY, all);
 }
 
+/** Daily Grid results (3×3 immaculate grid). */
+export interface GridOutcome {
+  filled: number;      // cells filled (0..9)
+  score: number;       // total rarity points
+  map: boolean[];      // length 9, row-major: which cells were filled
+}
+const GRID_KEY = "t38.grid.v1";
+export function getGridResult(dateKey: string): GridOutcome | null {
+  return read<Record<string, GridOutcome>>(GRID_KEY, {})[dateKey] ?? null;
+}
+export function saveGridResult(dateKey: string, o: GridOutcome): void {
+  const all = read<Record<string, GridOutcome>>(GRID_KEY, {});
+  all[dateKey] = o;
+  write(GRID_KEY, all);
+}
+
 export function getTheme(): ThemeName {
   if (typeof window === "undefined") return "default";
   return (localStorage.getItem(THEME_KEY) as ThemeName) ?? "default";
