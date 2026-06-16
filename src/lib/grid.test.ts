@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { rarityPoints } from "./grid";
 import { buildIndex } from "./grid";
 import { cellMatch, cellCount, type GridCol } from "./grid";
+import { generateGrid, type DailyGrid } from "./grid";
+import { searchPlayers, type Suggestion } from "./grid";
 import type { ClubSeason, SeedPlayer } from "@/engine";
 
 function pl(name: string, nationality: string, ovr: number, sl?: number): SeedPlayer {
@@ -103,5 +105,81 @@ describe("cellMatch / cellCount", () => {
 
   it("counts all valid players in a cell (Arsenal × France = Henry + Pirès)", () => {
     expect(cellCount(idx, "arsenal", franceCol)).toBe(2);
+  });
+});
+
+// A fixture large enough to be solvable under relaxed thresholds.
+function bigFixture(): ClubSeason[] {
+  const out: ClubSeason[] = [];
+  const clubs = ["Alpha", "Bravo", "Charlie", "Delta"];
+  const nations = ["Aland", "Brazlandia", "Carpathia"];
+  for (const club of clubs) {
+    for (let yr = 0; yr < 3; yr++) {
+      const players: SeedPlayer[] = [];
+      // every club fields one player of each nationality each season
+      for (const nat of nations) {
+        players.push(pl(`${club} ${nat} ${yr}a`, nat, 80, 10));
+        players.push(pl(`${club} ${nat} ${yr}b`, nat, 78, 30));
+      }
+      out.push(cs(club, `20${10 + yr}`, players));
+    }
+  }
+  return out;
+}
+
+describe("generateGrid", () => {
+  const idx = buildIndex(bigFixture());
+  const opts = { minClubSeasons: 3, minNationPlayers: 6, minCell: 2, tries: 400 };
+
+  it("is deterministic: same date -> identical grid", () => {
+    const a = generateGrid(idx, "2026-06-15", opts);
+    const b = generateGrid(idx, "2026-06-15", opts);
+    expect(b).toEqual(a);
+  });
+
+  it("different dates can differ", () => {
+    const a = generateGrid(idx, "2026-06-15", opts);
+    const z = generateGrid(idx, "2026-12-31", opts);
+    // not a hard guarantee, but over these two seeds the fixture yields different grids
+    expect(JSON.stringify(a)).not.toBe(JSON.stringify(z));
+  });
+
+  it("returns 3 rows (clubs) and 3 columns", () => {
+    const g = generateGrid(idx, "2026-06-15", opts);
+    expect(g.rows).toHaveLength(3);
+    expect(g.cols).toHaveLength(3);
+  });
+
+  it("every cell is solvable (>= minCell players)", () => {
+    const g: DailyGrid = generateGrid(idx, "2026-06-15", opts);
+    for (const r of g.rows) for (const c of g.cols) {
+      expect(cellCount(idx, r.slug, c)).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("a club column is never equal to a row club (no trivial cell)", () => {
+    const g = generateGrid(idx, "2026-06-15", opts);
+    const rowSlugs = new Set(g.rows.map((r) => r.slug));
+    for (const c of g.cols) if (c.kind === "club") expect(rowSlugs.has(c.slug)).toBe(false);
+  });
+});
+
+describe("searchPlayers", () => {
+  const idx = buildIndex(SEASONS);
+
+  it("ignores queries shorter than 2 chars", () => {
+    expect(searchPlayers(idx, "h")).toEqual([]);
+  });
+
+  it("matches diacritics-insensitively and returns a display name + hint", () => {
+    const res: Suggestion[] = searchPlayers(idx, "fabregas");
+    expect(res[0].display).toBe("Cesc Fàbregas");
+    expect(res[0].key).toBe("cesc fabregas");
+    expect(res[0].hint.length).toBeGreaterThan(0);
+  });
+
+  it("ranks prefix matches first", () => {
+    const res = searchPlayers(idx, "henr");
+    expect(res[0].display).toBe("Thierry Henry");
   });
 });

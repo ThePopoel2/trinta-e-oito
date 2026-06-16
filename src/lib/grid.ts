@@ -1,4 +1,4 @@
-import type { ClubSeason, SeedPlayer } from "@/engine";
+import { type ClubSeason, type SeedPlayer, createRng } from "@/engine";
 import { clubSlug } from "@/lib/slug";
 import { fold } from "@/lib/fold";
 import { displayName } from "@/lib/displayName";
@@ -99,4 +99,93 @@ export function rarityPoints(sl: number | undefined, ovr: number): number {
     return Math.max(5, Math.min(99, pts));
   }
   return Math.max(5, Math.min(60, Math.round(110 - ovr)));
+}
+
+export interface GridClue { slug: string; label: string }
+
+export interface DailyGrid {
+  dateKey: string;
+  rows: GridClue[]; // 3 clubs
+  cols: GridCol[];  // 3 clubs or nations
+}
+
+export interface GenerateOpts {
+  minClubSeasons?: number;   // default 6
+  minNationPlayers?: number; // default 25
+  minCell?: number;          // default 2
+  tries?: number;            // default 400
+  nationChance?: number;     // default 0.5
+}
+
+export function generateGrid(index: GridIndex, dateKey: string, opts: GenerateOpts = {}): DailyGrid {
+  const minClubSeasons = opts.minClubSeasons ?? 6;
+  const minNationPlayers = opts.minNationPlayers ?? 25;
+  const minCell = opts.minCell ?? 2;
+  const tries = opts.tries ?? 400;
+  const nationChance = opts.nationChance ?? 0.5;
+
+  const clubs = [...index.clubSeasonCount.entries()]
+    .filter(([, n]) => n >= minClubSeasons).map(([slug]) => slug).sort();
+  const nations = [...index.nationCount.entries()]
+    .filter(([, n]) => n >= minNationPlayers).map(([nat]) => nat).sort();
+
+  const rng = createRng(`grid:${dateKey}`);
+  const pick = <T,>(arr: T[]): T => arr[Math.floor(rng() * arr.length)];
+  const pickDistinct = <T,>(arr: T[], n: number): T[] => {
+    const out: T[] = [];
+    for (let g = 0; out.length < n && g < 500; g++) {
+      const x = pick(arr);
+      if (!out.includes(x)) out.push(x);
+    }
+    return out;
+  };
+
+  let best: DailyGrid = { dateKey, rows: [], cols: [] };
+  let bestMin = -1;
+
+  for (let t = 0; t < tries && clubs.length >= 3; t++) {
+    const rowSlugs = pickDistinct(clubs, 3);
+    if (rowSlugs.length < 3) break;
+    const rows: GridClue[] = rowSlugs.map((slug) => ({ slug, label: index.clubLabel.get(slug)! }));
+
+    const cols: GridCol[] = [];
+    for (let c = 0; c < 3; c++) {
+      const taken = new Set<string>([...rowSlugs, ...cols.flatMap((x) => (x.kind === "club" ? [x.slug] : []))]);
+      const availClubs = clubs.filter((s) => !taken.has(s));
+      const useNation = nations.length > 0 && (availClubs.length === 0 || rng() < nationChance);
+      if (useNation) {
+        const nat = pick(nations);
+        cols.push({ kind: "nation", nation: nat, label: nat });
+      } else {
+        const slug = pick(availClubs.length ? availClubs : clubs);
+        cols.push({ kind: "club", slug, label: index.clubLabel.get(slug)! });
+      }
+    }
+
+    let min = Infinity;
+    for (const r of rows) for (const col of cols) min = Math.min(min, cellCount(index, r.slug, col));
+    if (min >= minCell) return { dateKey, rows, cols };
+    if (min > bestMin) { bestMin = min; best = { dateKey, rows, cols }; }
+  }
+
+  return best;
+}
+
+export interface Suggestion { key: string; display: string; hint: string }
+
+export function searchPlayers(index: GridIndex, query: string, limit = 8): Suggestion[] {
+  const q = fold(query.trim());
+  if (q.length < 2) return [];
+  const out: Suggestion[] = [];
+  for (const [key, name] of index.display) {
+    if (!key.includes(q)) continue;
+    out.push({ key, display: name, hint: index.topClub.get(key) ?? index.nationOf.get(key) ?? "" });
+    if (out.length >= limit * 4) break;
+  }
+  out.sort((a, b) => {
+    const ap = fold(a.display).startsWith(q) ? 0 : 1;
+    const bp = fold(b.display).startsWith(q) ? 0 : 1;
+    return ap - bp || a.display.length - b.display.length;
+  });
+  return out.slice(0, limit);
 }
