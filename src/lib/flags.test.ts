@@ -19,4 +19,14 @@ describe("flagOf", () => {
     expect(flagOf(undefined)).toBe("");
     expect(flagOf("Atlantis")).toBe("");
   });
+  // preserved from the original suite — regional-indicator mapping + defunct/unknown
+  it("maps the data's nationality strings to flag emoji", () => {
+    expect(flagOf("Japan")).toBe("🇯🇵");
+    expect(flagOf("Ivory Coast")).toBe("🇨🇮");
+    expect(flagOf("South Korea")).toBe("🇰🇷");
+  });
+  it("returns nothing for unknown, defunct, or missing nations", () => {
+    expect(flagOf("Yugoslavia")).toBe("");
+    expect(flagOf("—")).toBe("");
+  });
 });
