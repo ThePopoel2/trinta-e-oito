@@ -12,29 +12,37 @@ describe("normalizeNation", () => {
     expect(normalizeNation("Republic of Ireland")).toBe("Ireland");
     expect(normalizeNation("Ireland")).toBe("Ireland");
   });
-  it("rejects implausible values for a UK-bucketed footballer", () => {
-    expect(normalizeNation("France")).toBeNull();
+  it("accepts any real country-for-sport (P1532 is authoritative)", () => {
+    expect(normalizeNation("Nigeria")).toBe("Nigeria");
+    expect(normalizeNation("Ivory Coast")).toBe("Ivory Coast");
+    expect(normalizeNation("Germany")).toBe("Germany");
+  });
+  it("rejects the bad bucket itself and empty values", () => {
     expect(normalizeNation("United Kingdom")).toBeNull();
     expect(normalizeNation("")).toBeNull();
     expect(normalizeNation(undefined)).toBeNull();
   });
 });
 
-describe("chooseNation (fallback ladder)", () => {
-  it("prefers a home/Ireland value from the sport list", () => {
+describe("chooseNation (resolution ladder)", () => {
+  it("a genuine home/Ireland nation always wins over other sport values", () => {
     expect(chooseNation({ sport: ["England"], birthHome: null, override: null })).toBe("England");
     expect(chooseNation({ sport: ["France", "Scotland"], birthHome: null, override: null })).toBe("Scotland");
   });
-  it("falls back to birthplace home nation when sport has none", () => {
-    expect(chooseNation({ sport: [], birthHome: "Wales", override: null })).toBe("Wales");
-    expect(chooseNation({ sport: ["France"], birthHome: "Scotland", override: null })).toBe("Scotland");
+  it("takes the real sport nation for a dual-national (no home value)", () => {
+    expect(chooseNation({ sport: ["Nigeria"], birthHome: null, override: null })).toBe("Nigeria");
+    expect(chooseNation({ sport: ["Germany"], birthHome: "England", override: null })).toBe("Germany"); // sport beats birthplace
   });
-  it("falls back to a curated override last", () => {
+  it("falls back to birthplace home nation only when there is no sport value", () => {
+    expect(chooseNation({ sport: [], birthHome: "Wales", override: null })).toBe("Wales");
+  });
+  it("falls back to a trusted curated override last", () => {
     expect(chooseNation({ sport: [], birthHome: null, override: "Northern Ireland" })).toBe("Northern Ireland");
+    expect(chooseNation({ sport: [], birthHome: null, override: "Jamaica" })).toBe("Jamaica");
   });
   it("returns null when nothing resolves (leave as United Kingdom)", () => {
     expect(chooseNation({ sport: [], birthHome: null, override: null })).toBeNull();
-    expect(chooseNation({ sport: ["France"], birthHome: null, override: null })).toBeNull();
+    expect(chooseNation({ sport: ["United Kingdom"], birthHome: null, override: null })).toBeNull();
   });
 });
 

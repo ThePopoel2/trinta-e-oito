@@ -1,30 +1,34 @@
 /** Pure helpers for the home-nations nationality fix. No I/O, no network. */
 
 const HOME = new Set(["England", "Scotland", "Wales", "Northern Ireland"]);
+const isHome = (n) => HOME.has(n) || n === "Ireland";
 
-/** Normalise a Wikidata P1532 / birthplace label to a dataset bucket name.
- *  Returns the home nation, "Ireland", or null when implausible for a
- *  UK-bucketed footballer (so the caller leaves the player as "United Kingdom"). */
+/** Normalise a Wikidata "country for sport" (P1532) / birthplace label to a
+ *  dataset nationality string. P1532 is authoritative for football nationality,
+ *  so any real country is accepted (e.g. Yaya Touré -> Ivory Coast, Jamal
+ *  Musiala -> Germany); "Republic of Ireland" is folded to "Ireland" to match
+ *  existing data. Returns null only for the bad bucket itself / empty values. */
 export function normalizeNation(label) {
   if (!label) return null;
-  if (label === "Republic of Ireland" || label === "Ireland") return "Ireland";
-  return HOME.has(label) ? label : null;
+  if (label === "United Kingdom") return null; // never resolve back to the bad bucket
+  if (label === "Republic of Ireland") return "Ireland";
+  return label;
 }
 
-/** The fallback ladder: sport nation (P1532) -> birthplace home nation -> curated override. */
+/** Resolve a UK-bucketed player's real nation. Prefers a home nation when the
+ *  player has one (British players), otherwise takes their country-for-sport
+ *  (dual-nationals who represent another country), then birthplace, then a
+ *  curated override. Returns null only when nothing resolves (left as UK). */
 export function chooseNation({ sport = [], birthHome = null, override = null }) {
-  for (const l of sport) {
-    const n = normalizeNation(l);
-    if (n) return n;
-  }
+  const norm = sport.map(normalizeNation).filter(Boolean);
+  const home = norm.find(isHome);
+  if (home) return home; // a genuine home nation always wins
+  if (norm.length) return norm[0]; // else their real sport nation (Nigeria, Germany, ...)
   if (birthHome) {
     const n = normalizeNation(birthHome);
     if (n) return n;
   }
-  if (override) {
-    const n = normalizeNation(override);
-    if (n) return n;
-  }
+  if (override) return override; // trusted curated correction
   return null;
 }
 
