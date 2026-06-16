@@ -17,6 +17,10 @@ const MAX_GUESSES = 9;
 
 interface Filled { key: string; display: string; points: number }
 
+function colLabel(c: DailyGrid["cols"][number]): string {
+  return c.kind === "nation" ? `${flagOf(c.nation)} ${c.label}`.trim() : c.label;
+}
+
 export default function GridPage() {
   const today = todayKey();
   const { clubSeasons, dataLoaded, initData } = useDraftStore();
@@ -24,7 +28,6 @@ export default function GridPage() {
   const [guesses, setGuesses] = useState(0);
   const [active, setActive] = useState<number | null>(null);
   const [query, setQuery] = useState("");
-  const [saved, setSaved] = useState(false);
   const [tick, setTick] = useState(0);
   const [copied, setCopied] = useState(false);
   const prior = useClientValue<GridOutcome | null>(() => getGridResult(today), null, [today, tick]);
@@ -45,25 +48,28 @@ export default function GridPage() {
     [index, active, query],
   );
 
-  // persist exactly once, when this session's game ends
-  useEffect(() => {
-    if (!saved && !prior && sessionOver) {
-      const map = Array.from({ length: 9 }, (_, i) => Boolean(filled[i]));
-      saveGridResult(today, { filled: filledCount, score, map });
-      setSaved(true);
-      setTick((t) => t + 1);
-    }
-  }, [saved, prior, sessionOver, filled, filledCount, score, today]);
-
   function choose(cell: number, s: Suggestion) {
     if (over || !grid || !index || filled[cell]) return;
     const row = grid.rows[Math.floor(cell / 3)];
     const col = grid.cols[cell % 3];
     const ok = !usedKeys.has(s.key) && cellMatch(index, s.key, row.slug, col);
-    setGuesses((g) => g + 1);
-    if (ok) setFilled((f) => ({ ...f, [cell]: { key: s.key, display: s.display, points: index.rarity.get(s.key) ?? 0 } }));
+    const nextGuesses = guesses + 1;
+    const nextFilled = ok
+      ? { ...filled, [cell]: { key: s.key, display: s.display, points: index.rarity.get(s.key) ?? 0 } }
+      : filled;
+
+    setGuesses(nextGuesses);
+    if (ok) setFilled(nextFilled);
     setActive(null);
     setQuery("");
+
+    const nextCount = Object.keys(nextFilled).length;
+    if (!prior && (nextCount >= 9 || nextGuesses >= MAX_GUESSES)) {
+      const nextScore = Object.values(nextFilled).reduce((sum, f) => sum + f.points, 0);
+      const map = Array.from({ length: 9 }, (_, i) => Boolean(nextFilled[i]));
+      saveGridResult(today, { filled: nextCount, score: nextScore, map });
+      setTick((t) => t + 1);
+    }
   }
 
   function resultMap(): boolean[] {
@@ -84,7 +90,6 @@ export default function GridPage() {
   }
 
   const guessesLeft = MAX_GUESSES - guesses;
-  const colLabel = (c: DailyGrid["cols"][number]) => (c.kind === "nation" ? `${flagOf(c.nation)} ${c.label}`.trim() : c.label);
 
   return (
     <div className="mx-auto max-w-md px-5 py-8">
@@ -96,17 +101,17 @@ export default function GridPage() {
 
       {!grid && <p className="mt-6 text-sm text-chalk-dim">Loading the record book…</p>}
 
-      {grid && !prior && (
+      {grid && grid.rows.length === 3 && !prior && (
         <>
           <div className="mt-5 grid grid-cols-4 gap-1.5 text-center text-xs">
             <div />
-            {grid.cols.map((c, i) => (
-              <div key={`col${i}`} className="flex items-center justify-center rounded-md bg-pitch-800 px-1 py-2 font-semibold leading-tight">
+            {grid.cols.map((c) => (
+              <div key={c.kind === "club" ? c.slug : c.nation} className="flex items-center justify-center rounded-md bg-pitch-800 px-1 py-2 font-semibold leading-tight">
                 {colLabel(c)}
               </div>
             ))}
             {grid.rows.map((row, r) => (
-              <div key={`row${r}`} className="contents">
+              <div key={row.slug} className="contents">
                 <div className="flex items-center justify-center rounded-md bg-pitch-800 px-1 py-2 font-semibold leading-tight">
                   {row.label}
                 </div>
@@ -178,13 +183,11 @@ export default function GridPage() {
         </>
       )}
 
-      {(over || prior) && grid && (
+      {over && grid && (
         <div className="reveal mt-6 rounded-2xl border border-pitch-600/70 bg-pitch-850 p-5 text-center">
           <div className="font-display text-2xl font-bold text-grass">{prior?.filled ?? filledCount}/9</div>
           <p className="mt-1 text-sm text-chalk-dim">{prior?.score ?? score} rarity points</p>
-          <pre className="mx-auto mt-3 w-max text-lg leading-tight">
-{resultMap().map((v, i) => (v ? "🟩" : "⬜") + ((i + 1) % 3 === 0 && i < 8 ? "\n" : "")).join("")}
-          </pre>
+          <pre className="mx-auto mt-3 w-max text-lg leading-tight">{resultMap().map((v, i) => (v ? "🟩" : "⬜") + ((i + 1) % 3 === 0 && i < 8 ? "\n" : "")).join("")}</pre>
           <div className="mt-4 flex justify-center gap-2">
             <button onClick={copy} className="rounded-full bg-grass px-5 py-2 text-sm font-semibold text-pitch-900">
               {copied ? "Copied ✓" : "Share"}
