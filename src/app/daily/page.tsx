@@ -90,9 +90,15 @@ export default function DailyPage() {
       </div>
       <GameFlow />
       <CloudLeaderboard dateKey={today} />
-      <p className="mt-4 pb-8 text-center text-xs text-chalk-dim">
+      <p className="mt-4 text-center text-xs text-chalk-dim">
         <Link href="/friends" className="text-gold underline-offset-2 hover:underline">
           👥 Friends league: private table for your group →
+        </Link>
+      </p>
+      <p className="mt-2 pb-8 text-center text-xs text-chalk-dim">
+        New daily:{" "}
+        <Link href="/grid" className="text-grass underline-offset-2 hover:underline">
+          play today&apos;s Immaculate Grid →
         </Link>
       </p>
     </div>

@@ -152,7 +152,11 @@ export default function PuzzlePage() {
               <p className="mt-3 text-[11px] text-chalk-dim/60">
                 New squad tomorrow. Meanwhile:{" "}
                 <Link href="/liar" className="text-rust underline-offset-2 hover:underline">
-                  Liar&apos;s XI →
+                  Liar&apos;s XI
+                </Link>
+                {" · "}
+                <Link href="/grid" className="text-grass underline-offset-2 hover:underline">
+                  Daily Grid →
                 </Link>
               </p>
             </div>

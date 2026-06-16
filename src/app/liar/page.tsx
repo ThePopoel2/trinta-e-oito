@@ -182,6 +182,8 @@ export default function LiarPage() {
         <Link href="/daily" className="text-gold underline-offset-2 hover:underline">Liga do Dia</Link>
         {" · "}
         <Link href="/puzzle" className="text-grass underline-offset-2 hover:underline">Guess the XI</Link>
+        {" · "}
+        <Link href="/grid" className="text-grass underline-offset-2 hover:underline">Daily Grid</Link>
       </p>
     </div>
   );
