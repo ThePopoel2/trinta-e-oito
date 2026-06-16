@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { rarityPoints } from "./grid";
-import { buildIndex } from "./grid";
-import { cellMatch, cellCount, type GridCol } from "./grid";
-import { generateGrid, type DailyGrid } from "./grid";
-import { searchPlayers, type Suggestion } from "./grid";
+import { rarityPoints, buildIndex, cellMatch, cellCount, generateGrid, searchPlayers, type GridCol, type DailyGrid, type Suggestion } from "./grid";
 import type { ClubSeason, SeedPlayer } from "@/engine";
 
 function pl(name: string, nationality: string, ovr: number, sl?: number): SeedPlayer {
@@ -79,6 +75,15 @@ describe("buildIndex", () => {
     const pires = idx.rarity.get("robert pires")!;
     expect(pires).toBeGreaterThan(messi);
   });
+
+  it("rarity uses the player's max sitelinks across seasons", () => {
+    const seasons = [
+      cs("Foo", "2010", [pl("Test Player", "France", 80, 50)]),
+      cs("Foo", "2011", [pl("Test Player", "France", 82, 200)]),
+    ];
+    const i = buildIndex(seasons);
+    expect(i.rarity.get("test player")).toBe(rarityPoints(200, 82));
+  });
 });
 
 describe("cellMatch / cellCount", () => {
@@ -137,11 +142,10 @@ describe("generateGrid", () => {
     expect(b).toEqual(a);
   });
 
-  it("different dates can differ", () => {
-    const a = generateGrid(idx, "2026-06-15", opts);
-    const z = generateGrid(idx, "2026-12-31", opts);
-    // not a hard guarantee, but over these two seeds the fixture yields different grids
-    expect(JSON.stringify(a)).not.toBe(JSON.stringify(z));
+  it("varies across dates (not a fixed grid)", () => {
+    const dates = ["2026-01-01","2026-02-02","2026-03-03","2026-04-04","2026-05-05","2026-06-06","2026-07-07","2026-08-08","2026-09-09","2026-10-10"];
+    const seen = new Set(dates.map((d) => JSON.stringify(generateGrid(idx, d, opts))));
+    expect(seen.size).toBeGreaterThanOrEqual(2);
   });
 
   it("returns 3 rows (clubs) and 3 columns", () => {

@@ -9,7 +9,7 @@ export interface GridIndex {
   nationOf: Map<string, string>;           // player key -> nationality
   display: Map<string, string>;            // player key -> display name
   topClub: Map<string, string>;            // player key -> label of best-rated club (autocomplete hint)
-  rarity: Map<string, number>;             // player key -> 1..99
+  rarity: Map<string, number>;             // player key -> 5..99
   clubLabel: Map<string, string>;          // club slug -> club name
   clubSeasonCount: Map<string, number>;    // club slug -> squad-seasons in data
   nationCount: Map<string, number>;        // nationality -> distinct players
@@ -157,7 +157,9 @@ export function generateGrid(index: GridIndex, dateKey: string, opts: GenerateOp
         const nat = pick(nations);
         cols.push({ kind: "nation", nation: nat, label: nat });
       } else {
-        const slug = pick(availClubs.length ? availClubs : clubs);
+        const rowSet = new Set(rowSlugs);
+        const pool = availClubs.length ? availClubs : clubs.filter((s) => !rowSet.has(s));
+        const slug = pick(pool.length ? pool : clubs);
         cols.push({ kind: "club", slug, label: index.clubLabel.get(slug)! });
       }
     }
@@ -180,7 +182,6 @@ export function searchPlayers(index: GridIndex, query: string, limit = 8): Sugge
   for (const [key, name] of index.display) {
     if (!key.includes(q)) continue;
     out.push({ key, display: name, hint: index.topClub.get(key) ?? index.nationOf.get(key) ?? "" });
-    if (out.length >= limit * 4) break;
   }
   out.sort((a, b) => {
     const ap = fold(a.display).startsWith(q) ? 0 : 1;
