@@ -8,6 +8,7 @@ const LINKS: [href: string, label: string, key: string][] = [
   ["/daily", "Daily", "nav.daily"],
   ["/play", "Play", "nav.play"],
   ["/puzzle", "Puzzle", "nav.puzzle"],
+  ["/grid", "Grid", "nav.grid"],
   ["/friends", "Friends", "nav.friends"],
   ["/album", "Album", "nav.album"],
   ["/records", "Records", "nav.records"],

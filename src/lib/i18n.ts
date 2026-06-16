@@ -18,6 +18,7 @@ const STRINGS: Record<string, Dict> = {
   "nav.daily": { en: "Daily", de: "Täglich", es: "Diario", fr: "Quotidien", pt: "Diário" },
   "nav.play": { en: "Play", de: "Spielen", es: "Jugar", fr: "Jouer", pt: "Jogar" },
   "nav.puzzle": { en: "Puzzle", de: "Rätsel", es: "Reto", fr: "Énigme", pt: "Desafio" },
+  "nav.grid": { en: "Grid", de: "Raster", es: "Cuadrícula", fr: "Grille", pt: "Grade" },
   "nav.friends": { en: "Friends", de: "Freunde", es: "Amigos", fr: "Amis", pt: "Amigos" },
   "nav.records": { en: "Records", de: "Archiv", es: "Archivo", fr: "Archives", pt: "Arquivo" },
   "nav.stats": { en: "Stats", de: "Statistik", es: "Estadísticas", fr: "Stats", pt: "Estatísticas" },
