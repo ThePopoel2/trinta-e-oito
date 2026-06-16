@@ -164,7 +164,10 @@ SELECT ?player ?playerLabel ?posLabel ?natLabel ?start ?end ?sitelinks ?dob ?app
   ?player wikibase:sitelinks ?sitelinks .
   OPTIONAL { ?st pq:P580 ?start. } OPTIONAL { ?st pq:P582 ?end. }
   OPTIONAL { ?st pq:P1350 ?apps. } OPTIONAL { ?st pq:P1351 ?goals. }
-  OPTIONAL { ?player wdt:P413 ?pos. } OPTIONAL { ?player wdt:P27 ?nat. }
+  OPTIONAL { ?player wdt:P413 ?pos. }
+  OPTIONAL { ?player wdt:P1532 ?natSport. }
+  OPTIONAL { ?player wdt:P27 ?natCit. }
+  BIND(COALESCE(?natSport, ?natCit) AS ?nat)
   OPTIONAL { ?player wdt:P569 ?dob. }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
 }`;
