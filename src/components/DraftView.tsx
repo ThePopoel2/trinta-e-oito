@@ -116,7 +116,7 @@ export function DraftView() {
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-8">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
         <section className="space-y-5">
           <div className="flex items-baseline justify-between">
             <h2 className="font-display text-xl font-bold">Your XI</h2>

@@ -15,7 +15,7 @@ export function LangPicker() {
         onClick={() => setOpen((o) => !o)}
         aria-label="Choose language"
         aria-expanded={open}
-        className="flex items-center gap-1 rounded-full px-2 py-1 text-sm text-chalk-dim transition-colors hover:text-chalk"
+        className="flex h-10 items-center gap-1 rounded-full px-2.5 text-sm text-chalk-dim transition-colors hover:text-chalk"
       >
         <span aria-hidden>🌐</span>
         <span className="hidden text-xs uppercase tracking-wide sm:inline">{current.code}</span>

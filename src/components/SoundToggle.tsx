@@ -14,7 +14,7 @@ export function SoundToggle() {
       }}
       aria-label={on ? "Mute sounds" : "Unmute sounds"}
       title={on ? "Sound on" : "Sound off"}
-      className="text-chalk-dim transition-colors hover:text-chalk"
+      className="grid h-10 w-10 place-items-center rounded-full text-chalk-dim transition-colors hover:text-chalk"
     >
       {on ? "🔊" : "🔇"}
     </button>

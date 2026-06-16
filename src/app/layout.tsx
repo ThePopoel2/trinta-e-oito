@@ -131,7 +131,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 href="/supporter"
                 aria-label="Founders Pass"
                 title="Founders Pass"
-                className="text-gold/70 transition-colors hover:text-gold"
+                className="grid h-10 w-10 place-items-center rounded-full text-gold/70 transition-colors hover:text-gold"
               >
                 ★
               </Link>

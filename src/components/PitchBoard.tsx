@@ -21,7 +21,7 @@ export function PitchBoard({ draft }: { draft: DraftState }) {
   const slots = positions(draft.formation);
 
   return (
-    <div className="relative mx-auto aspect-[3/4] w-full max-w-sm overflow-hidden rounded-2xl border border-pitch-600/70 bg-[linear-gradient(170deg,oklch(0.215_0.032_162),oklch(0.165_0.022_162))]">
+    <div className="relative mx-auto aspect-[3/4] w-full max-w-sm overflow-hidden rounded-2xl border border-pitch-600/70 bg-[linear-gradient(170deg,oklch(0.215_0.032_162),oklch(0.165_0.022_162))] lg:max-w-md">
       {/* mowed stripes */}
       <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(180deg,transparent_0,transparent_32px,oklch(0.6_0.1_162/0.05)_32px,oklch(0.6_0.1_162/0.05)_64px)]" />
       {/* pitch markings */}
@@ -60,7 +60,7 @@ export function PitchBoard({ draft }: { draft: DraftState }) {
                 </div>
               </div>
             ) : (
-              <div className="grid h-9 w-9 place-items-center rounded-full border border-dashed border-grass/25 text-[9px] font-bold uppercase tracking-wide text-chalk-dim/70 transition-colors duration-200">
+              <div className="grid h-9 w-9 place-items-center rounded-full border border-dashed border-grass/40 bg-grass/[0.06] text-[9px] font-bold uppercase tracking-wide text-chalk-dim transition-colors duration-200">
                 {role}
               </div>
             )}
