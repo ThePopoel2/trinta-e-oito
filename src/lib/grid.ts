@@ -110,11 +110,17 @@ export interface DailyGrid {
 }
 
 export interface GenerateOpts {
-  minClubSeasons?: number;   // default 6
-  minNationPlayers?: number; // default 25
-  minCell?: number;          // default 2
-  tries?: number;            // default 400
-  nationChance?: number;     // default 0.5
+  minClubSeasons?: number;   // min squad-seasons for a row/club-column club (default 6)
+  minNationPlayers?: number; // min players for a nationality column (default 25)
+  minCell?: number;          // min valid players per cell (default 2)
+  tries?: number;            // row-triple attempts (default 400)
+  rowPoolSize?: number;      // pick rows from the top-N most-represented clubs (default 80)
+}
+
+/** True iff every cell of the grid has >= minCell valid players in our data. */
+export function gridSolvable(index: GridIndex, grid: DailyGrid, minCell = 2): boolean {
+  if (grid.rows.length !== 3 || grid.cols.length !== 3) return false;
+  return grid.rows.every((r) => grid.cols.every((c) => cellCount(index, r.slug, c) >= minCell));
 }
 
 export function generateGrid(index: GridIndex, dateKey: string, opts: GenerateOpts = {}): DailyGrid {
@@ -122,55 +128,64 @@ export function generateGrid(index: GridIndex, dateKey: string, opts: GenerateOp
   const minNationPlayers = opts.minNationPlayers ?? 25;
   const minCell = opts.minCell ?? 2;
   const tries = opts.tries ?? 400;
-  const nationChance = opts.nationChance ?? 0.5;
+  const rowPoolSize = opts.rowPoolSize ?? 80;
 
-  const clubs = [...index.clubSeasonCount.entries()]
-    .filter(([, n]) => n >= minClubSeasons).map(([slug]) => slug).sort();
+  // Clubs eligible as rows / club-columns, most-represented first (bigger rosters
+  // => more intersections => solvable, and more recognizable for players).
+  const clubsByCount = [...index.clubSeasonCount.entries()]
+    .filter(([, n]) => n >= minClubSeasons)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([slug]) => slug);
+  const rowPool = clubsByCount.slice(0, Math.max(3, rowPoolSize));
   const nations = [...index.nationCount.entries()]
-    .filter(([, n]) => n >= minNationPlayers).map(([nat]) => nat).sort();
+    .filter(([, n]) => n >= minNationPlayers)
+    .map(([nat]) => nat)
+    .sort();
 
   const rng = createRng(`grid:${dateKey}`);
-  const pick = <T,>(arr: T[]): T => arr[Math.floor(rng() * arr.length)];
-  const pickDistinct = <T,>(arr: T[], n: number): T[] => {
+  const pick = <T,>(a: T[]): T => a[Math.floor(rng() * a.length)];
+  const pickDistinct = <T,>(a: T[], n: number): T[] => {
     const out: T[] = [];
-    for (let g = 0; out.length < n && g < 500; g++) {
-      const x = pick(arr);
+    for (let g = 0; out.length < n && g < 1000; g++) {
+      const x = pick(a);
       if (!out.includes(x)) out.push(x);
     }
     return out;
   };
+  const colClearsRows = (col: GridCol, rows: string[]) =>
+    rows.every((r) => cellCount(index, r, col) >= minCell);
 
   let best: DailyGrid = { dateKey, rows: [], cols: [] };
-  let bestMin = -1;
+  let bestScore = -1;
 
-  for (let t = 0; t < tries && clubs.length >= 3; t++) {
-    const rowSlugs = pickDistinct(clubs, 3);
+  for (let t = 0; t < tries && rowPool.length >= 3; t++) {
+    const rowSlugs = pickDistinct(rowPool, 3);
     if (rowSlugs.length < 3) break;
+    const rowSet = new Set(rowSlugs);
     const rows: GridClue[] = rowSlugs.map((slug) => ({ slug, label: index.clubLabel.get(slug)! }));
 
-    const cols: GridCol[] = [];
-    for (let c = 0; c < 3; c++) {
-      const taken = new Set<string>([...rowSlugs, ...cols.flatMap((x) => (x.kind === "club" ? [x.slug] : []))]);
-      const availClubs = clubs.filter((s) => !taken.has(s));
-      const useNation = nations.length > 0 && (availClubs.length === 0 || rng() < nationChance);
-      if (useNation) {
-        const nat = pick(nations);
-        cols.push({ kind: "nation", nation: nat, label: nat });
-      } else {
-        const rowSet = new Set(rowSlugs);
-        const pool = availClubs.length ? availClubs : clubs.filter((s) => !rowSet.has(s));
-        const slug = pick(pool.length ? pool : clubs);
-        cols.push({ kind: "club", slug, label: index.clubLabel.get(slug)! });
-      }
+    // every column (club not in the rows, or nationality) that clears all 3 rows
+    const validCols: GridCol[] = [];
+    for (const slug of clubsByCount) {
+      if (rowSet.has(slug)) continue;
+      const col: GridCol = { kind: "club", slug, label: index.clubLabel.get(slug)! };
+      if (colClearsRows(col, rowSlugs)) validCols.push(col);
+    }
+    for (const nat of nations) {
+      const col: GridCol = { kind: "nation", nation: nat, label: nat };
+      if (colClearsRows(col, rowSlugs)) validCols.push(col);
     }
 
-    let min = Infinity;
-    for (const r of rows) for (const col of cols) min = Math.min(min, cellCount(index, r.slug, col));
-    if (min >= minCell) return { dateKey, rows, cols };
-    if (min > bestMin) { bestMin = min; best = { dateKey, rows, cols }; }
+    if (validCols.length >= 3) {
+      // any 3 distinct valid columns => all 9 cells are solvable by construction
+      return { dateKey, rows, cols: pickDistinct(validCols, 3) };
+    }
+    if (validCols.length > bestScore) {
+      bestScore = validCols.length;
+      best = { dateKey, rows, cols: validCols.slice(0, 3) };
+    }
   }
-
-  return best;
+  return best; // unreachable in practice; cols may be < 3 -> page guards via gridSolvable
 }
 
 export interface Suggestion { key: string; display: string; hint: string }

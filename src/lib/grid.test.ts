@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { rarityPoints, buildIndex, cellMatch, cellCount, generateGrid, searchPlayers, type GridCol, type DailyGrid, type Suggestion } from "./grid";
+import { rarityPoints, buildIndex, cellMatch, cellCount, generateGrid, gridSolvable, searchPlayers, type GridCol, type DailyGrid, type Suggestion } from "./grid";
 import type { ClubSeason, SeedPlayer } from "@/engine";
 
 function pl(name: string, nationality: string, ovr: number, sl?: number): SeedPlayer {
@@ -165,6 +165,111 @@ describe("generateGrid", () => {
     const g = generateGrid(idx, "2026-06-15", opts);
     const rowSlugs = new Set(g.rows.map((r) => r.slug));
     for (const c of g.cols) if (c.kind === "club") expect(rowSlugs.has(c.slug)).toBe(false);
+  });
+});
+
+describe("gridSolvable", () => {
+  const idx = buildIndex(bigFixture());
+  const opts = { minClubSeasons: 3, minNationPlayers: 6, minCell: 2, tries: 400 };
+
+  it("is true for a generator-produced grid", () => {
+    const g = generateGrid(idx, "2026-06-15", opts);
+    expect(gridSolvable(idx, g)).toBe(true);
+  });
+
+  it("is false for a hand-built grid with an unsolvable cell", () => {
+    // Alpha × Carpathia is fine, but a nonexistent nation column makes a cell empty.
+    const grid: DailyGrid = {
+      dateKey: "x",
+      rows: [
+        { slug: "alpha", label: "Alpha" },
+        { slug: "bravo", label: "Bravo" },
+        { slug: "charlie", label: "Charlie" },
+      ],
+      cols: [
+        { kind: "nation", nation: "Aland", label: "Aland" },
+        { kind: "nation", nation: "Brazlandia", label: "Brazlandia" },
+        { kind: "nation", nation: "Nowhereland", label: "Nowhereland" }, // no players => empty cells
+      ],
+    };
+    expect(gridSolvable(idx, grid)).toBe(false);
+  });
+
+  it("is false when rows or cols length != 3", () => {
+    const okCols: GridCol[] = [
+      { kind: "nation", nation: "Aland", label: "Aland" },
+      { kind: "nation", nation: "Brazlandia", label: "Brazlandia" },
+      { kind: "nation", nation: "Carpathia", label: "Carpathia" },
+    ];
+    expect(gridSolvable(idx, {
+      dateKey: "x",
+      rows: [{ slug: "alpha", label: "Alpha" }, { slug: "bravo", label: "Bravo" }],
+      cols: okCols,
+    })).toBe(false);
+    expect(gridSolvable(idx, {
+      dateKey: "x",
+      rows: [{ slug: "alpha", label: "Alpha" }, { slug: "bravo", label: "Bravo" }, { slug: "charlie", label: "Charlie" }],
+      cols: okCols.slice(0, 2),
+    })).toBe(false);
+  });
+});
+
+// A deliberately SPARSE fixture: most club pairs share no players, so blind
+// random 3x3 selection almost never solves. Only the two "hub" clubs intersect
+// every other club, and a handful of nationalities are well-represented. A
+// fully-solvable grid exists (e.g. rows including the hubs) but the generator
+// must TARGET it rather than stumble onto it.
+function sparseFixture(): ClubSeason[] {
+  const out: ClubSeason[] = [];
+  const hubs = ["Hub1", "Hub2"];
+  const spokes = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"];
+  const nations = ["Nat1", "Nat2", "Nat3", "Nat4"];
+
+  // Hubs: large, multi-season rosters covering every nation -> intersect everyone.
+  for (const hub of hubs) {
+    for (let yr = 0; yr < 4; yr++) {
+      const players: SeedPlayer[] = [];
+      for (const nat of nations) {
+        // shared "transfer" players that also appear at spokes (named per spoke)
+        for (const sp of spokes) players.push(pl(`${sp} ${nat} shared`, nat, 80, 20));
+        players.push(pl(`${hub} ${nat} ${yr}`, nat, 82, 25));
+      }
+      out.push(cs(hub, `20${10 + yr}`, players));
+    }
+  }
+
+  // Spokes: small rosters. Each spoke only shares the "shared" players (which the
+  // hubs also have) — spokes do NOT intersect each other, so spoke×spoke cells are empty.
+  for (const sp of spokes) {
+    for (let yr = 0; yr < 3; yr++) {
+      const players: SeedPlayer[] = [];
+      for (const nat of nations) {
+        players.push(pl(`${sp} ${nat} shared`, nat, 80, 20));
+        players.push(pl(`${sp} ${nat} ${yr} solo`, nat, 75, 40)); // spoke-only
+      }
+      out.push(cs(sp, `20${10 + yr}`, players));
+    }
+  }
+  return out;
+}
+
+describe("generateGrid targeted search (sparse data)", () => {
+  const idx = buildIndex(sparseFixture());
+  // Small thresholds so hubs+spokes+nations all qualify; large rowPoolSize so all
+  // clubs are eligible rows (the search must find the solvable hub-anchored triple).
+  const opts = { minClubSeasons: 3, minNationPlayers: 8, minCell: 2, tries: 400, rowPoolSize: 50 };
+
+  it("finds a fully-solvable grid where blind random would fail", () => {
+    const g = generateGrid(idx, "2026-06-15", opts);
+    expect(g.rows).toHaveLength(3);
+    expect(g.cols).toHaveLength(3);
+    expect(gridSolvable(idx, g)).toBe(true);
+  });
+
+  it("solves across many dates", () => {
+    for (const d of ["2026-01-01", "2026-03-03", "2026-07-07", "2026-11-11"]) {
+      expect(gridSolvable(idx, generateGrid(idx, d, opts))).toBe(true);
+    }
   });
 });
 

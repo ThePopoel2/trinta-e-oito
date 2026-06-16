@@ -4,7 +4,7 @@ import Link from "next/link";
 import { todayKey } from "@/engine";
 import { useDraftStore } from "@/state/draftStore";
 import {
-  buildIndex, generateGrid, cellMatch, searchPlayers,
+  buildIndex, generateGrid, cellMatch, gridSolvable, searchPlayers,
   type GridIndex, type DailyGrid, type Suggestion,
 } from "@/lib/grid";
 import { getGridResult, saveGridResult, type GridOutcome } from "@/state/storage";
@@ -36,6 +36,7 @@ export default function GridPage() {
 
   const index = useMemo<GridIndex | null>(() => (dataLoaded ? buildIndex(clubSeasons) : null), [clubSeasons, dataLoaded]);
   const grid = useMemo<DailyGrid | null>(() => (index ? generateGrid(index, today) : null), [index, today]);
+  const solvable = useMemo(() => (index && grid ? gridSolvable(index, grid) : false), [index, grid]);
 
   const filledCount = Object.keys(filled).length;
   const score = Object.values(filled).reduce((s, f) => s + f.points, 0);
@@ -101,7 +102,7 @@ export default function GridPage() {
 
       {!grid && <p className="mt-6 text-sm text-chalk-dim">Loading the record book…</p>}
 
-      {grid && grid.rows.length === 3 && !prior && (
+      {grid && solvable && !prior && (
         <>
           <div className="mt-5 grid grid-cols-4 gap-1.5 text-center text-xs">
             <div />
@@ -183,7 +184,7 @@ export default function GridPage() {
         </>
       )}
 
-      {over && grid && (
+      {(prior || (sessionOver && solvable)) && grid && (
         <div className="reveal mt-6 rounded-2xl border border-pitch-600/70 bg-pitch-850 p-5 text-center">
           <div className="font-display text-2xl font-bold text-grass">{prior?.filled ?? filledCount}/9</div>
           <p className="mt-1 text-sm text-chalk-dim">{prior?.score ?? score} rarity points</p>
@@ -198,6 +199,12 @@ export default function GridPage() {
           </div>
           <p className="mt-3 text-[11px] text-chalk-dim/60">New grid tomorrow.</p>
         </div>
+      )}
+
+      {grid && !solvable && !prior && (
+        <p className="mt-6 text-center text-sm text-chalk-dim">
+          Couldn&apos;t assemble today&apos;s grid from our data. Try another daily below.
+        </p>
       )}
 
       <p className="mt-6 text-center text-[11px] leading-relaxed text-chalk-dim/70">
