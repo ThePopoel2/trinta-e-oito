@@ -30,6 +30,9 @@ async function reconstruct(data) {
       // season stat (falls to the fame/anchor path) rather than tanking availability.
       const apps = r?.apps != null && r.apps >= 5 ? r.apps : null;
       const goals = apps != null ? (r?.goals ?? null) : null;
+      // NB: minutes/assists/cleanSheets are always null today — the current
+      // Wikipedia parser only emits apps+goals. These fields are wired through
+      // for Phase 2 (Component A: header-mapped extraction) with no model change.
       out.push({
         id: p.id, position: p.position, role: p.r, league: cs.league, season: cs.seasonLabel,
         apps, minutes: apps != null ? (r?.minutes ?? null) : null, goals,
