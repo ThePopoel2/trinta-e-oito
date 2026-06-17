@@ -135,3 +135,59 @@ describe("role-aware MID weighting + position-aware anchor floor", () => {
     expect(r.ovr).toBeLessThan(80);
   });
 });
+
+import { outputRate, buildCohorts, performance, rateCohort } from "./rating.mjs";
+
+const v5base = { position: "FWD", role: "ST", league: "Premier League", season: "2010-11",
+  leagueGames: 38, age: 27, sitelinks: 30, defense: null, peak: null, minutes: null, assists: 0, cleanSheets: null, teamCleanSheetRate: null };
+
+describe("outputRate", () => {
+  it("uses (goals+assists) per app when minutes absent", () => {
+    expect(outputRate({ ...v5base, apps: 30, goals: 15, assists: 6 }, "FWD", "ST")).toBeCloseTo(0.7, 5);
+  });
+  it("uses per-90 when minutes present", () => {
+    expect(outputRate({ ...v5base, apps: 30, minutes: 2700, goals: 15, assists: 0 }, "FWD", "ST")).toBeCloseTo(0.5, 5);
+  });
+  it("uses clean-sheet rate for keepers and null when no stat", () => {
+    expect(outputRate({ ...v5base, position: "GK", apps: 38, cleanSheets: 19 }, "GK", "GK")).toBeCloseTo(0.5, 5);
+    expect(outputRate({ ...v5base, apps: null, goals: null }, "FWD", "ST")).toBeNull();
+  });
+});
+
+describe("buildCohorts + performance (cohort percentile + shrinkage)", () => {
+  // a cohort of 10 forwards with rising output; the top one should percentile high
+  const seasons = Array.from({ length: 10 }, (_, i) => ({ ...v5base, apps: 30, goals: i, assists: 0 }));
+  const cohorts = buildCohorts(seasons);
+  it("ranks a high performer near the top of its cohort", () => {
+    const p = performance({ ...v5base, apps: 30, goals: 9, assists: 0 }, cohorts);
+    expect(p).toBeGreaterThan(0.75);
+  });
+  it("shrinks a tiny-sample hot streak toward the middle", () => {
+    const full = performance({ ...v5base, apps: 30, goals: 9, assists: 0 }, cohorts);
+    const tiny = performance({ ...v5base, apps: 2, goals: 4, assists: 0 }, cohorts); // 2 G/app but 2 apps
+    expect(tiny).toBeLessThan(full); // regressed to 0.5 by the K=6 prior
+    expect(tiny).toBeGreaterThan(0.45);
+  });
+  it("returns null when the player has no usable stat", () => {
+    expect(performance({ ...v5base, apps: null, goals: null }, cohorts)).toBeNull();
+  });
+});
+
+describe("rateCohort", () => {
+  const seasons = Array.from({ length: 12 }, (_, i) => ({ ...v5base, apps: 34, goals: i, assists: 0 }));
+  const cohorts = buildCohorts(seasons);
+  it("rates a cohort-leading regular striker highly", () => {
+    const { ovr, tier } = rateCohort({ ...v5base, apps: 34, goals: 11, assists: 0 }, cohorts);
+    expect(tier).toBe("season");
+    expect(ovr).toBeGreaterThan(80);
+  });
+  it("falls back to a fame prior (low ceiling) when there are no stats", () => {
+    const { ovr, tier } = rateCohort({ ...v5base, apps: null, goals: null, sitelinks: 300 }, cohorts);
+    expect(tier).toBe("fame");
+    expect(ovr).toBeLessThanOrEqual(86); // fame can no longer mint a 90+
+  });
+  it("keeps a star regular near their anchored peak", () => {
+    const { ovr } = rateCohort({ ...v5base, apps: 34, goals: 11, assists: 0, peak: 95 }, cohorts);
+    expect(ovr).toBeGreaterThanOrEqual(92);
+  });
+});

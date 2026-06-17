@@ -1,3 +1,5 @@
+import { leagueStrengthAdj } from "./leagueStrength.mjs";
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
 
 /** 0..1 share of a full league season the player started. */
@@ -220,6 +222,108 @@ export function rateSeason(input) {
     ovr = A >= 0.5
       ? Math.min(peak, Math.max(ovr, peak - ANCHOR_GAP))
       : Math.max(peak - 22, Math.min(peak, ovr));
+  }
+  return { ovr: clamp(ovr, 48, 99), tier };
+}
+
+// ===== v5 cohort-relative model =====
+const MIN_COHORT = 8;
+const SHRINK_K = 6;
+const V5_FLOOR = 50;
+const V5_RANGE = 46;
+const FAME_CEILING = 84;
+const V5_WEIGHTS = {
+  FWD:     { a: 0.20, p: 0.65, t: 0.15 },
+  MID_ATT: { a: 0.22, p: 0.63, t: 0.15 },
+  MID:     { a: 0.38, p: 0.40, t: 0.22 },
+  MID_DEF: { a: 0.45, p: 0.20, t: 0.35 },
+  DEF:     { a: 0.45, p: 0.15, t: 0.40 },
+  GK:      { a: 0.40, p: 0.45, t: 0.15 },
+};
+const seasonYear = (s) => Number(String(s).slice(0, 4)) || 2000;
+
+/** Cohort group = the six weight buckets. */
+export function posGroup(position, role) {
+  return weightKey(position, role);
+}
+
+/** The raw output rate that defines a player's cohort percentile. FWD/MID:
+ *  (goals+assists) per 90 (minutes) or per app. GK: clean-sheet rate. Returns
+ *  null when no usable stat (caller then uses the fame prior). */
+export function outputRate(s, position, role) {
+  if (position === "GK") {
+    if (s.cleanSheets != null && s.apps > 0) return s.cleanSheets / s.apps;
+    if (s.teamCleanSheetRate != null) return s.teamCleanSheetRate;
+    return null;
+  }
+  const per90 = s.minutes && s.minutes > 0 ? s.minutes / 90 : s.apps;
+  if (!per90 || per90 <= 0) return null;
+  return ((s.goals || 0) + (s.assists || 0)) / per90;
+}
+
+/** Per-{league,season,posGroup} sorted output-rate arrays, plus league-wide and
+ *  global positional fallbacks so every player finds a cohort of >= MIN_COHORT. */
+export function buildCohorts(seasons) {
+  const raw = new Map();
+  const add = (k, v) => { if (v == null) return; const a = raw.get(k) ?? raw.set(k, []).get(k); a.push(v); };
+  for (const s of seasons) {
+    const pg = posGroup(s.position, s.role);
+    const r = outputRate(s, s.position, s.role);
+    add(`${s.league}|${s.season}|${pg}`, r);
+    add(`${s.league}|*|${pg}`, r);
+    add(`*|*|${pg}`, r);
+  }
+  for (const a of raw.values()) a.sort((x, y) => x - y);
+  return raw;
+}
+
+function pctOf(sorted, x) {
+  if (!sorted || sorted.length === 0) return 0.5;
+  if (sorted.length === 1) return 0.5;
+  let lo = 0, hi = sorted.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] < x) lo = m + 1; else hi = m; }
+  return lo / (sorted.length - 1);
+}
+
+/** Shrunk performance percentile (0..1) within the most specific viable cohort,
+ *  or null when the player has no usable stat. */
+export function performance(input, cohorts) {
+  const r = outputRate(input, input.position, input.role);
+  if (r == null) return null;
+  const pg = posGroup(input.position, input.role);
+  const keys = [`${input.league}|${input.season}|${pg}`, `${input.league}|*|${pg}`, `*|*|${pg}`];
+  let arr = null;
+  for (const k of keys) { const a = cohorts.get(k); if (a && a.length >= MIN_COHORT) { arr = a; break; } }
+  if (!arr) arr = cohorts.get(keys[2]) ?? null;
+  const praw = pctOf(arr, r);
+  const n = input.apps || 0;
+  return (n / (n + SHRINK_K)) * praw + (SHRINK_K / (n + SHRINK_K)) * 0.5;
+}
+
+/** Full v5 season rating. `cohorts` from buildCohorts(all seasons). */
+export function rateCohort(input, cohorts) {
+  const pg = posGroup(input.position, input.role);
+  const w = V5_WEIGHTS[pg] ?? V5_WEIGHTS.MID;
+  const A = availability(input.minutes ? input.minutes / 90 : input.apps, input.leagueGames);
+  const P = performance(input, cohorts);
+  const T = teamQuality(input.position, input.defense);
+
+  let ovr, tier;
+  if (P == null) {
+    tier = "fame";
+    const sl = Math.max(1, input.sitelinks || 0);
+    const fame = Math.min(FAME_CEILING, 48 + 5.0 * Math.log2(sl));
+    ovr = 0.6 * fame + 0.4 * (V5_FLOOR + 0.45 * V5_RANGE);
+  } else {
+    tier = "season";
+    const Q = w.a * A + w.p * P + w.t * T;
+    ovr = V5_FLOOR + Q * V5_RANGE;
+  }
+  ovr += ageAdj(input.age);
+  ovr += leagueStrengthAdj(input.league, seasonYear(input.season));
+  if (input.peak != null) {
+    ovr = A >= 0.5 ? Math.min(input.peak, Math.max(ovr, input.peak - 3))
+                   : Math.max(input.peak - 22, Math.min(input.peak, ovr));
   }
   return { ovr: clamp(ovr, 48, 99), tier };
 }
