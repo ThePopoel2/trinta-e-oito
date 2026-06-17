@@ -282,7 +282,7 @@ function pctOf(sorted, x) {
   if (sorted.length === 1) return 0.5;
   let lo = 0, hi = sorted.length;
   while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] < x) lo = m + 1; else hi = m; }
-  return lo / (sorted.length - 1);
+  return Math.min(1, lo / (sorted.length - 1)); // an out-of-cohort outlier caps at 1
 }
 
 /** Shrunk performance percentile (0..1) within the most specific viable cohort,

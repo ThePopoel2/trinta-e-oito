@@ -165,8 +165,8 @@ describe("buildCohorts + performance (cohort percentile + shrinkage)", () => {
   it("shrinks a tiny-sample hot streak toward the middle", () => {
     const full = performance({ ...v5base, apps: 30, goals: 9, assists: 0 }, cohorts);
     const tiny = performance({ ...v5base, apps: 2, goals: 4, assists: 0 }, cohorts); // 2 G/app but 2 apps
-    expect(tiny).toBeLessThan(full); // regressed to 0.5 by the K=6 prior
-    expect(tiny).toBeGreaterThan(0.45);
+    expect(tiny).toBeLessThan(full); // regressed toward the K=6 prior
+    expect(tiny).toBeGreaterThan(0.55); // still above the 0.5 prior (its raw rate is high)
   });
   it("returns null when the player has no usable stat", () => {
     expect(performance({ ...v5base, apps: null, goals: null }, cohorts)).toBeNull();
