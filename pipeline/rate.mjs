@@ -41,6 +41,8 @@ async function reconstruct(data) {
 const data = JSON.parse(readFileSync(OUT, "utf8"));
 let seasons;
 if (existsSync(SEASONS) && !process.argv.includes("--rebuild")) {
+  // Fast path for calibration. NOTE: run with --rebuild after any crawl/ingest —
+  // a stale seasons.json misses newly-added players (they keep their old rating).
   seasons = JSON.parse(readFileSync(SEASONS, "utf8"));
 } else {
   console.log("reconstructing raw season stats from caches…");
@@ -61,7 +63,7 @@ for (const cs of data) for (const p of cs.players) {
 }
 writeFileSync(OUT, JSON.stringify(data, null, 0));
 
-const ov = data.flatMap((c) => c.players.map((p) => p.rating.ovr)).sort((a, b) => b - a);
+const ov = data.flatMap((c) => c.players.map((p) => p.rating?.ovr)).filter((x) => x != null).sort((a, b) => b - a);
 const at = (q) => ov[Math.floor(ov.length * q)];
 console.log(`v5-rated ${n} players across ${data.length} club-seasons`);
 console.log(`dist: max ${ov[0]} p99 ${at(0.01)} p90 ${at(0.1)} median ${at(0.5)} avg ${(ov.reduce((a, b) => a + b, 0) / ov.length).toFixed(1)}`);
