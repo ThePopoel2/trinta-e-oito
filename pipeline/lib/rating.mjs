@@ -322,8 +322,20 @@ export function rateCohort(input, cohorts) {
   ovr += ageAdj(input.age);
   ovr += leagueStrengthAdj(input.league, seasonYear(input.season));
   if (input.peak != null) {
-    ovr = A >= 0.5 ? Math.min(input.peak, Math.max(ovr, input.peak - 3))
-                   : Math.max(input.peak - 22, Math.min(input.peak, ovr));
+    if (P == null) {
+      // anchored star with no usable season stats: the anchor is our best
+      // estimate — trust it (minus a small uncertainty), don't treat the
+      // missing data as a benched season. (When stats are missing we can't tell
+      // a prodigy who didn't play from a regular whose stats weren't parsed, so
+      // we trust the anchor; the rare teenage cameo is an accepted blemish.)
+      ovr = Math.max(ovr, input.peak - 4);
+    } else if (A >= 0.4) {
+      // a regular who may have missed time (injury/rotation) still rates near
+      // peak; only a genuine fringe season (< 40% of games) is capped low.
+      ovr = Math.min(input.peak, Math.max(ovr, input.peak - 2));
+    } else {
+      ovr = Math.max(input.peak - 22, Math.min(input.peak, ovr));
+    }
   }
   return { ovr: clamp(ovr, 48, 99), tier };
 }

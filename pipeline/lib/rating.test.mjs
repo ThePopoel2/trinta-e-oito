@@ -188,6 +188,17 @@ describe("rateCohort", () => {
   });
   it("keeps a star regular near their anchored peak", () => {
     const { ovr } = rateCohort({ ...v5base, apps: 34, goals: 11, assists: 0, peak: 95 }, cohorts);
-    expect(ovr).toBeGreaterThanOrEqual(92);
+    expect(ovr).toBeGreaterThanOrEqual(92); // peak - 2
+  });
+  it("lifts an anchored star toward peak even with no usable season stats", () => {
+    // missing data must not be read as a benched season (Shevchenko/Raúl bug)
+    const { ovr, tier } = rateCohort({ ...v5base, apps: null, goals: null, sitelinks: 60, peak: 93 }, cohorts);
+    expect(tier).toBe("fame");
+    expect(ovr).toBeGreaterThanOrEqual(89); // peak - 4
+  });
+  it("lifts an anchored regular who missed time through injury (A>=0.4)", () => {
+    // 16 of 38 games (0.42) is an injured regular, not a fringe player (Robben/Buffon bug)
+    const { ovr } = rateCohort({ ...v5base, apps: 16, goals: 6, assists: 0, leagueGames: 38, peak: 92 }, cohorts);
+    expect(ovr).toBeGreaterThanOrEqual(90); // peak - 2
   });
 });

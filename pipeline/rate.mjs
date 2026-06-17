@@ -25,10 +25,15 @@ async function reconstruct(data) {
     for (const p of cs.players) {
       const rows = await statsForTitle(p.name);
       const r = rows.find((x) => x.season === cs.seasonLabel && fold(x.club) === fold(cs.clubName));
+      // Guard parser misreads: a real rated season has >=5 apps; fewer (often a
+      // mis-grabbed column like apps=1,goals=34) is unreliable -> treat as no
+      // season stat (falls to the fame/anchor path) rather than tanking availability.
+      const apps = r?.apps != null && r.apps >= 5 ? r.apps : null;
+      const goals = apps != null ? (r?.goals ?? null) : null;
       out.push({
         id: p.id, position: p.position, role: p.r, league: cs.league, season: cs.seasonLabel,
-        apps: r?.apps ?? null, minutes: r?.minutes ?? null, goals: r?.goals ?? null,
-        assists: r?.assists ?? null, cleanSheets: r?.cleanSheets ?? null,
+        apps, minutes: apps != null ? (r?.minutes ?? null) : null, goals,
+        assists: apps != null ? (r?.assists ?? null) : null, cleanSheets: apps != null ? (r?.cleanSheets ?? null) : null,
         teamCleanSheetRate: defense?.cleanSheetRate ?? null,
         age: p.a ?? null, sitelinks: p.sl ?? 0, leagueGames: LEAGUE_GAMES[cs.league] ?? 38,
         defense, peak: STAR_PEAKS[p.name] ?? null,
