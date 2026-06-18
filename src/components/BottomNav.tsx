@@ -25,20 +25,19 @@ function Icon({ d, filled }: { d: string; filled?: boolean }) {
 }
 
 const TABS: { href: string; label: string; tkey: string; d: string; also?: string[] }[] = [
-  // calendar with a marked day
-  { href: "/daily", label: "Daily", tkey: "nav.daily", d: "M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm6.5 7h2v2h-2z" },
-  // play triangle in a ring
   {
     href: "/play",
     label: "Play",
     tkey: "nav.play",
     d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10 8.7v6.6l5.4-3.3z",
-    also: ["/draft", "/gauntlet", "/career", "/duel", "/challenge", "/cup", "/weekly"],
+    also: ["/draft", "/gauntlet", "/career", "/duel", "/challenge", "/cup", "/weekly", "/daily", "/puzzle", "/grid", "/liar"],
   },
-  // question block
-  { href: "/puzzle", label: "Puzzle", tkey: "nav.puzzle", d: "M9.3 9a2.8 2.8 0 1 1 4.1 2.5c-.9.5-1.4 1-1.4 2V14M12 17.2v.1M4 4h16v16H4z" },
+  // shield / crest
+  { href: "/your-club", label: "Club", tkey: "nav.club", d: "M12 3l7 2v6c0 4-3 7-7 9-4-2-7-5-7-9V5z", also: ["/album"] },
   // two figures
   { href: "/friends", label: "Friends", tkey: "nav.friends", d: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 9c0-2.8 2.2-5 5-5s5 2.2 5 5M17 10a2.5 2.5 0 1 0-1.5-4.5M16 15c2.3.3 4 2 4 4.5" },
+  // archive box
+  { href: "/records", label: "Records", tkey: "nav.records", d: "M4 7h16M4 7l1-3h14l1 3M5 7v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7M9 11h6" },
   // podium bars
   { href: "/history", label: "Stats", tkey: "nav.stats", d: "M5 20v-6m7 6V5m7 15v-10" },
 ];
