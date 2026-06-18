@@ -21,6 +21,7 @@ const STRINGS: Record<string, Dict> = {
   "nav.grid": { en: "Grid", de: "Raster", es: "Cuadrícula", fr: "Grille", pt: "Grade" },
   "nav.friends": { en: "Friends", de: "Freunde", es: "Amigos", fr: "Amis", pt: "Amigos" },
   "nav.records": { en: "Records", de: "Archiv", es: "Archivo", fr: "Archives", pt: "Arquivo" },
+  "nav.club": { en: "Your Club", de: "Dein Verein", es: "Tu club", fr: "Ton club", pt: "Teu clube" },
   "nav.stats": { en: "Stats", de: "Statistik", es: "Estadísticas", fr: "Stats", pt: "Estatísticas" },
   "nav.support": { en: "Support", de: "Unterstützen", es: "Apoyar", fr: "Soutenir", pt: "Apoiar" },
 
@@ -56,11 +57,11 @@ const STRINGS: Record<string, Dict> = {
   },
   "home.kickoff": { en: "Kick off →", de: "Anstoß →", es: "Saque inicial →", fr: "Coup d'envoi →", pt: "Pontapé inicial →" },
   "home.allModes": {
-    en: "All nine game modes →",
-    de: "Alle neun Spielmodi →",
-    es: "Los nueve modos de juego →",
-    fr: "Les neuf modes de jeu →",
-    pt: "Os nove modos de jogo →",
+    en: "All game modes →",
+    de: "Alle Spielmodi →",
+    es: "Todos los modos de juego →",
+    fr: "Tous les modes de jeu →",
+    pt: "Todos os modos de jogo →",
   },
   "home.trust": {
     en: "Free · no signup · plays in your browser",

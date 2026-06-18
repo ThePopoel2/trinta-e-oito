@@ -127,14 +127,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <SupportLink />
               <LangPicker />
               <SoundToggle />
-              <Link
-                href="/supporter"
-                aria-label="Founders Pass"
-                title="Founders Pass"
-                className="grid h-10 w-10 place-items-center rounded-full text-gold/70 transition-colors hover:text-gold"
-              >
-                ★
-              </Link>
             </div>
           </div>
         </header>
