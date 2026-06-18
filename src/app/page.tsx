@@ -135,7 +135,7 @@ export default function Home() {
           className="reveal mt-4 text-sm text-chalk-dim underline-offset-4 hover:text-chalk hover:underline"
           style={{ animationDelay: "600ms" }}
         >
-          <T k="home.allModes">All nine game modes →</T>
+          <T k="home.allModes">All game modes →</T>
         </Link>
 
         <p className="reveal mt-5 text-xs uppercase tracking-[0.2em] text-chalk-dim/60" style={{ animationDelay: "640ms" }}>

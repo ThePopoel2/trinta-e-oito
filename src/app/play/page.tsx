@@ -49,6 +49,22 @@ export default function PlayPage() {
       <p className="mt-1 text-sm text-chalk-dim">
         Every mode drafts from the full record book. Finish a free-play run to challenge a friend with the same dice.
       </p>
+      <section className="mb-8">
+        <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-grass">Today's games</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {([
+            ["/daily", "Liga do Dia", "Everyone's dealt the same dice. Top the global table."],
+            ["/puzzle", "Guess the XI", "Name the mystery squad from its players."],
+            ["/grid", "Daily Grid", "A 3×3 of clubs and nations. Nine guesses."],
+            ["/liar", "Liar's XI", "One player never wore the shirt. Spot the impostor."],
+          ] as const).map(([href, name, copy]) => (
+            <Link key={href} href={href} className="rounded-xl border border-gold/30 bg-gold/5 p-4 transition-colors hover:border-gold/60">
+              <div className="font-display font-semibold text-gold">{name}</div>
+              <p className="mt-1 text-sm leading-snug text-chalk-dim">{copy}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
       <div className="mt-6 space-y-3">
         {MODES.map((m) => (
           <Link
