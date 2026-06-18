@@ -38,6 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...[...nations().values()].map((v) => page(`/nations/${v.slug}`, 0.5)),
     ...versusPairs().map(({ pair }) => page(`/versus/${pair}`, 0.6)),
     page("/friends", 0.7),
+    page("/your-club", 0.7),
     page("/weekly", 0.6),
     page("/cup", 0.6),
     page("/gauntlet", 0.6),
