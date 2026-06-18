@@ -633,6 +633,7 @@ interface SavedDraft {
   formationName: string;
   formationConfirmed: boolean;
   draft: DraftState;
+  current: ClubSeason | null;
   rollNonce: number;
   budget: number | null;
   weeklyKey: string | null;
@@ -647,7 +648,7 @@ if (typeof window !== "undefined") {
     const raw = localStorage.getItem(DRAFT_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as SavedDraft;
-      if (saved.draft?.picks?.length > 0 || saved.formationConfirmed) {
+      if (saved.draft?.picks?.length > 0 || saved.formationConfirmed || saved.current) {
         useDraftStore.setState({ ...saved });
       }
     }
@@ -665,7 +666,7 @@ if (typeof window !== "undefined") {
           localStorage.removeItem(DRAFT_KEY);
           return;
         }
-        if (s.draft.picks.length === 0 && !s.formationConfirmed) {
+        if (s.draft.picks.length === 0 && !s.formationConfirmed && !s.current) {
           localStorage.removeItem(DRAFT_KEY);
           return;
         }
@@ -675,6 +676,7 @@ if (typeof window !== "undefined") {
           formationName: s.formationName,
           formationConfirmed: s.formationConfirmed,
           draft: s.draft,
+          current: s.current,
           rollNonce: s.rollNonce,
           budget: s.budget,
           weeklyKey: s.weeklyKey,

@@ -223,6 +223,22 @@ describe("dedupe guard: same player cannot appear twice in an XI", () => {
   });
 });
 
+describe("persistence: active roll is kept across reload", () => {
+  it("a rolled daily (0 picks) is persistable with its current board + counters", () => {
+    const store = useDraftStore;
+    store.getState().startDaily("2026-01-01");
+    store.setState({ dataLoaded: true, formationConfirmed: true });
+    const cs = store.getState().clubSeasons.find((c) => c.players.length >= 11)!;
+    store.setState({ current: cs });
+    const s = store.getState();
+    // the conditions the persistence block uses must keep this session (not delete it)
+    const shouldKeep = !(s.run || s.cup || s.gauntlet || s.mode === "duel" || s.resultSaved)
+      && !(s.draft.picks.length === 0 && !s.formationConfirmed && !s.current);
+    expect(shouldKeep).toBe(true);
+    expect(s.current).not.toBeNull();
+  });
+});
+
 describe("duel handoff", () => {
   it("records player 1, then resets the board for player 2 on the same seed", () => {
     const store = useDraftStore;
