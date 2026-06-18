@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { eligiblePlayers, isComplete, openSlots, canAfford, remainingBudget, linesOf, isNaturalFit, BUDGET_DEFAULT, Position, FormationSlot } from "@/engine";
+import { fold } from "@/lib/fold";
 import { useDraftStore, filterPool } from "@/state/draftStore";
 import { FormationPicker } from "./FormationPicker";
 import { getFounder } from "@/state/storage";
@@ -294,7 +295,8 @@ export function DraftView() {
                   const overBudget =
                     budget !== null && !canAfford(budget, draft.picks, draft.formation.slots.length, p.rating.ovr);
                   const overRule = weeklyRule?.maxOvr !== undefined && p.rating.ovr > weeklyRule.maxOvr;
-                  const affordable = !overBudget && !overRule;
+                  const alreadySigned = draft.picks.some((pk) => fold(pk.player.name) === fold(p.name));
+                  const affordable = !overBudget && !overRule && !alreadySigned;
                   return (
                     <div
                       key={p.id}
@@ -302,6 +304,8 @@ export function DraftView() {
                       title={
                         affordable
                           ? undefined
+                          : alreadySigned
+                          ? "Already in your XI"
                           : overRule
                           ? `This week's rule: max OVR ${weeklyRule?.maxOvr}`
                           : "Over budget for your remaining slots"

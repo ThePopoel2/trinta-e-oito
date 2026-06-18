@@ -1,3 +1,4 @@
+import { fold } from "@/lib/fold";
 import { ClubSeason, DraftState, Formation, FormationSlot, Position, SeedPlayer, linesOf } from "./types";
 
 /** Build a formation from role-typed lines, left-to-right per line. */
@@ -97,6 +98,8 @@ export function assignPlayer(
     throw new Error(`Player ${player.id} (${linesOf(player).join("/")}) cannot fill ${slot.category} slot`);
   if (state.picks.some((p) => p.slotId === slotId))
     throw new Error(`Slot ${slotId} already filled`);
+  if (state.picks.some((p) => fold(p.player.name) === fold(player.name)))
+    throw new Error(`Player ${player.name} already in the XI`);
   return {
     ...state,
     picks: [

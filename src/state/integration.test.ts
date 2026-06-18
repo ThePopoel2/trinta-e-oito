@@ -201,6 +201,28 @@ describe("weekly rules are enforced by the store", () => {
   });
 });
 
+describe("dedupe guard: same player cannot appear twice in an XI", () => {
+  it("rejects the same player into two slots (dedupe by name)", () => {
+    const store = useDraftStore;
+    store.getState().startFree();
+    store.setState({ dataLoaded: true });
+    // find a club with >=11 players and a DEF (4-3-3 has 4 DEF slots, so slots[1] is guaranteed)
+    const cs = store.getState().clubSeasons.find(
+      (c) => c.players.length >= 11 && c.players.some((p) => p.position === "DEF")
+    )!;
+    const p = cs.players.find((pl) => pl.position === "DEF")!;
+    store.setState({ current: cs });
+    const slots = store.getState().draft.formation.slots.filter((s) => s.category === p.position);
+    // pick into first slot
+    store.getState().pick(p, slots[0].id);
+    // restore current and attempt the same player in a second slot
+    store.setState({ current: cs });
+    store.getState().pick(p, slots[1].id); // same player again — should be rejected
+    const names = store.getState().draft.picks.map((x) => x.player.name);
+    expect(names.filter((n) => n === p.name)).toHaveLength(1);
+  });
+});
+
 describe("duel handoff", () => {
   it("records player 1, then resets the board for player 2 on the same seed", () => {
     const store = useDraftStore;

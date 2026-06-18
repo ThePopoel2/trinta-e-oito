@@ -42,6 +42,7 @@ import {
   StandingRow,
 } from "@/engine";
 import { CURATED_ONLY, loadClubData } from "@/data/clubs";
+import { fold } from "@/lib/fold";
 import { ChallengePayload } from "@/lib/challenge";
 import { clubSlug } from "@/lib/slug";
 import { WeeklyRule } from "@/lib/weekly";
@@ -542,6 +543,7 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
   pick: (player, slotId) => {
     const { draft, current, budget, weeklyRule } = get();
     if (!current) return;
+    if (draft.picks.some((p) => fold(p.player.name) === fold(player.name))) return; // no duplicate players
     if (budget !== null && !canAfford(budget, draft.picks, draft.formation.slots.length, player.rating.ovr)) return;
     if (weeklyRule?.maxOvr !== undefined && player.rating.ovr > weeklyRule.maxOvr) return;
     set({ draft: assignPlayer(draft, current, player, slotId), current: null });
