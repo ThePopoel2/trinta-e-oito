@@ -5,6 +5,7 @@ import { translate } from "@/lib/i18n";
 import { useLocale } from "./LangProvider";
 
 const LINKS: [href: string, label: string, key: string][] = [
+  ["/daily", "Daily", "nav.daily"],
   ["/play", "Play", "nav.play"],
   ["/your-club", "Your Club", "nav.club"],
   ["/friends", "Friends", "nav.friends"],
@@ -21,9 +22,17 @@ export function NavLinks() {
         const active =
           path === href ||
           (href === "/play" &&
-            ["/draft", "/gauntlet", "/career", "/duel", "/challenge", "/cup", "/weekly", "/daily", "/puzzle", "/grid", "/liar"].includes(path)) ||
+            ["/draft", "/gauntlet", "/career", "/duel", "/challenge", "/cup", "/weekly", "/puzzle", "/grid", "/liar"].includes(path)) ||
           (href === "/your-club" && path === "/album");
-        const tone = active ? "text-chalk" : "text-chalk-dim hover:text-chalk";
+        // Daily is the flagship — gold-accented so it stands out.
+        const tone =
+          href === "/daily"
+            ? active
+              ? "text-gold"
+              : "text-gold/75 hover:text-gold"
+            : active
+            ? "text-chalk"
+            : "text-chalk-dim hover:text-chalk";
         return (
           <Link key={href} href={href} className={`relative font-medium transition-colors duration-200 ${tone}`}>
             {translate(key, locale) ?? label}
