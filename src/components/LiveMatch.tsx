@@ -67,22 +67,22 @@ export function LiveMatch({
   ].sort((a, b) => b.sort - a.sort);
 
   return (
-    <div className="relative overflow-hidden rounded-lg border border-pitch-600/70 border-t-2 border-t-grass/60 bg-pitch-850 p-6">
-      {/* stadium texture */}
-      <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(180deg,transparent_0,transparent_44px,oklch(0.6_0.08_162/0.03)_44px,oklch(0.6_0.08_162/0.03)_88px)]" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(60%_100%_at_50%_0%,oklch(0.5_0.08_162/0.2),transparent_75%)]" />
+    <div className="relative overflow-hidden rounded-2xl border border-pitch-600/70 bg-pitch-850 px-4 py-5 sm:p-6">
+      {/* floodlight spill + mowed texture */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(60%_100%_at_50%_0%,oklch(0.83_0.15_80/0.14),transparent_75%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(180deg,transparent_0,transparent_44px,oklch(0.96_0.01_95/0.02)_44px,oklch(0.96_0.01_95/0.02)_88px)]" />
 
       {/* VS intro card (kickoff wipe) */}
       {intro && (
-        <div className="absolute inset-0 z-10 grid place-items-center bg-pitch-900/92">
-          <div className="vs-card text-center">
-            <div className="chip-skew bg-grass text-pitch-900">
-              <span>Matchday {round}</span>
+        <div className="absolute inset-0 z-10 grid place-items-center bg-pitch-900/95 px-4">
+          <div className="vs-card w-full max-w-md">
+            <div className="flex items-stretch">
+              <span className="flex items-center bg-grass px-3 font-poster text-sm tracking-[0.14em] text-pitch-900">MD {round}</span>
+              <span className="min-w-0 flex-1 truncate bg-chalk px-3 py-1.5 font-poster text-2xl uppercase text-pitch-900">{youName}</span>
             </div>
-            <div className="mt-4 font-display text-3xl font-bold leading-tight">
-              {youName}
-              <span className="mx-3 font-display text-xl font-bold text-gold">vs</span>
-              {oppName}
+            <div className="my-1 pl-3 font-poster text-xl text-grass">vs</div>
+            <div className="flex items-stretch">
+              <span className="min-w-0 flex-1 truncate bg-pitch-700 px-3 py-1.5 font-poster text-2xl uppercase text-chalk">{oppName}</span>
             </div>
           </div>
         </div>
@@ -91,16 +91,17 @@ export function LiveMatch({
       {/* GOAL lower-third */}
       {banner && !intro && (
         <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10">
-          <div
-            className={`goal-banner flex items-center gap-3 rounded-[3px] px-4 py-2.5 ${
-              banner.side === youSide ? "bg-grass text-pitch-900" : "bg-rust text-chalk"
-            }`}
-          >
-            <span className="inline-block skew-x-[10deg] font-display text-lg font-bold uppercase tracking-widest">
-              ⚽ Goal
+          <div className="goal-banner flex items-stretch shadow-[0_20px_40px_oklch(0.06_0.01_165/0.7)]">
+            <span
+              className={`flex items-center px-3 font-poster text-lg tracking-[0.16em] ${
+                banner.side === youSide ? "bg-grass text-pitch-900" : "bg-rust text-chalk"
+              }`}
+            >
+              GOAL
             </span>
-            <span className="inline-block skew-x-[10deg] truncate text-sm font-semibold">
-              {banner.scorer} {minuteLabel(banner)}
+            <span className="flex min-w-0 flex-1 items-center gap-2 bg-chalk px-3 py-2 text-pitch-900">
+              <span className="truncate font-poster text-lg uppercase">{banner.scorer}</span>
+              <span className="text-sm font-semibold">{minuteLabel(banner)}</span>
             </span>
           </div>
         </div>
@@ -108,62 +109,71 @@ export function LiveMatch({
 
       <div className="relative">
         {/* clock */}
-        <div className="flex items-center justify-center gap-2">
-          <span className={`h-2 w-2 rounded-full ${ft ? "bg-chalk-dim" : "animate-pulse bg-rust"}`} />
-          <span className="font-display text-sm font-semibold tracking-widest tnum text-chalk-dim">
-            {ft ? "FULL TIME" : `${clock}'`}
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.24em] text-grass">
+            <span className={`h-2 w-2 rounded-full ${ft ? "bg-chalk-dim" : "live-dot bg-rust"}`} />
+            Matchday {round}
+          </span>
+          <span className="bg-pitch-700 px-2.5 py-1 font-poster text-lg leading-none tnum text-grass">
+            {ft ? "FT" : `${clock}'`}
           </span>
         </div>
 
         {/* scoreboard */}
-        <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-          <div className="truncate text-right font-display text-lg font-semibold">{youName}</div>
-          <div className="font-poster text-6xl leading-none tracking-wide tnum">
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-5">
+          <div className="text-right font-poster text-xl uppercase leading-[1.05] sm:text-2xl">{youName}</div>
+          <div className="font-poster text-7xl leading-none tnum sm:text-8xl">
             <span key={`y${youScore}`} className={`score-flash inline-block ${youScore > oppScore ? "text-grass" : ""}`}>
               {youScore}
             </span>
-            <span className="mx-2 text-pitch-600">–</span>
+            <span className="mx-1 text-grass/70">–</span>
             <span key={`o${oppScore}`} className={`score-flash inline-block ${oppScore > youScore ? "text-rust" : ""}`}>
               {oppScore}
             </span>
           </div>
-          <div className="truncate font-display text-lg font-semibold text-chalk-dim">{oppName}</div>
+          <div className="font-poster text-xl uppercase leading-[1.05] text-chalk-dim sm:text-2xl">{oppName}</div>
         </div>
 
         {/* match progress with half-time tick */}
-        <div className="relative mt-4 h-1 overflow-hidden rounded-full bg-pitch-700">
+        <div className="relative mt-5 h-1 overflow-hidden bg-pitch-700">
           <div className="absolute left-1/2 top-0 h-full w-px bg-pitch-600" />
           <div
-            className="h-full rounded-full bg-grass/70 transition-[width] duration-100 ease-linear"
+            className="h-full bg-grass transition-[width] duration-100 ease-linear"
             style={{ width: `${Math.min(100, (clock / 90) * 100)}%` }}
           />
         </div>
 
         {/* event feed */}
-        <div className="mt-4 max-h-44 min-h-[3.5rem] space-y-1.5 overflow-y-auto">
+        <ol className="mt-3 max-h-48 min-h-[3.5rem] overflow-y-auto">
           {feed.map((item, i) =>
             item.kind === "marker" ? (
-              <div
+              <li
                 key={`m-${item.label}`}
-                className="reveal py-0.5 text-center text-[10px] uppercase tracking-[0.25em] text-chalk-dim/50"
+                className="reveal py-1.5 text-center text-[10px] uppercase tracking-[0.25em] text-chalk-dim/60"
               >
                 {item.label}
-              </div>
+              </li>
             ) : (
-              <div
+              <li
                 key={`g-${item.sort}-${i}`}
-                className={`reveal flex items-center gap-2 text-sm ${item.e.side === youSide ? "" : "opacity-80"}`}
+                className="reveal grid min-h-11 grid-cols-[3rem_3.25rem_minmax(0,1fr)] items-center gap-2 border-b border-pitch-700 text-sm"
               >
-                <span className="w-12 shrink-0 text-right font-display tnum text-chalk-dim">{minuteLabel(item.e)}</span>
-                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.e.side === youSide ? "bg-grass" : "bg-rust"}`} />
+                <span className="font-poster text-lg tnum text-chalk-dim">{minuteLabel(item.e)}</span>
+                <span
+                  className={`py-0.5 text-center font-poster text-xs tracking-[0.12em] ${
+                    item.e.side === youSide ? "bg-grass text-pitch-900" : "bg-rust text-chalk"
+                  }`}
+                >
+                  GOAL
+                </span>
                 <span className="truncate">
-                  <span className="font-medium text-chalk">⚽ {item.e.scorer}</span>{" "}
+                  <span className="font-semibold text-chalk">{item.e.scorer}</span>{" "}
                   <span className="text-chalk-dim">({item.e.side === youSide ? youName : oppName})</span>
                 </span>
-              </div>
+              </li>
             )
           )}
-        </div>
+        </ol>
       </div>
     </div>
   );

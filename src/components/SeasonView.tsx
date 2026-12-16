@@ -667,8 +667,8 @@ function StatusPill({ perfectAlive, unbeaten, started }: { perfectAlive: boolean
   if (!started) return <span className="text-xs uppercase tracking-wider text-chalk-dim">Ready</span>;
   if (perfectAlive)
     return (
-      <span className="rounded-full bg-gold/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-gold">
-        ◆ Perfect alive
+      <span className="wipe-in bg-grass px-2.5 py-1 font-poster text-sm uppercase tracking-[0.12em] text-pitch-900">
+        Perfect still alive
       </span>
     );
   if (unbeaten)

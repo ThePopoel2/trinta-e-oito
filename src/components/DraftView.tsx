@@ -13,7 +13,7 @@ import { PlayerChip } from "./PlayerChip";
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full border border-pitch-600 bg-pitch-700 px-2 py-0.5 text-chalk-dim">
+    <span className="rounded-full border border-pitch-600 px-2.5 py-1 text-chalk-dim">
       {children}
     </span>
   );
@@ -117,11 +117,11 @@ export function DraftView() {
   if (!picking) return <FormationPicker />;
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-8">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
+    <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8 sm:py-10">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-12">
         <section className="space-y-5">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-display text-xl font-bold">Your XI</h2>
+            <h2 className="font-poster text-3xl uppercase leading-none sm:text-4xl">Your XI</h2>
             <span className="flex items-baseline gap-3">
               {founder && mode === "free" && filled > 0 && (
                 <button
@@ -132,9 +132,9 @@ export function DraftView() {
                   ↩ Undo
                 </button>
               )}
-              <span className="font-display text-lg tnum">
+              <span className="font-poster text-3xl leading-none tnum text-grass">
                 {filled}
-                <span className="text-pitch-600">/11</span>
+                <span className="text-chalk-dim/50">/11</span>
               </span>
             </span>
           </div>
@@ -202,7 +202,7 @@ export function DraftView() {
           {complete ? (
             <button
               onClick={simulate}
-              className="w-full rounded-full bg-gold px-6 py-3.5 font-display text-base font-bold text-pitch-900 transition-transform duration-300 hover:scale-[1.02]"
+              className="min-h-14 w-full rounded-full bg-grass px-6 py-3.5 font-poster text-xl uppercase tracking-wide text-pitch-900 shadow-[0_0_40px_oklch(0.83_0.15_80/0.35)] transition-transform duration-300 hover:scale-[1.02]"
             >
               {mode === "gauntlet" ? "Enter the gauntlet →" : mode === "cup" ? "Start the campaign →" : "Play the season →"}
             </button>
@@ -211,7 +211,7 @@ export function DraftView() {
           )}
         </section>
 
-        <section className="space-y-4">
+        <section className={`space-y-4 ${current ? "order-first lg:order-none" : ""}`}>
           {showIntro && filled === 0 && (
             <div className="reveal rounded-2xl border border-gold/30 bg-gold/5 p-4 text-sm">
               <ol className="space-y-1 text-chalk-dim">
@@ -226,7 +226,7 @@ export function DraftView() {
           )}
 
           {!current && !complete && (
-            <div className="flex flex-col items-center gap-4 rounded-2xl border border-pitch-600/70 bg-pitch-850 p-8 text-center">
+            <div className="flex flex-col items-center gap-5 rounded-2xl border border-pitch-600/70 bg-[radial-gradient(90%_80%_at_50%_0%,oklch(0.24_0.02_165),var(--color-pitch-850))] p-8 text-center">
               <p className="max-w-xs text-sm text-chalk-dim">
                 Roll to land on a real club-season. Pick one player into an open slot. Repeat until
                 your eleven is set.
@@ -234,12 +234,19 @@ export function DraftView() {
               <button
                 onClick={doRoll}
                 disabled={dailyLoading || rolling}
-                className={`grid h-24 w-24 place-items-center rounded-2xl text-4xl text-pitch-900 transition-transform duration-300 hover:scale-105 active:scale-95 disabled:opacity-60 ${
+                className={`grid h-28 w-28 place-items-center rounded-[22px] text-pitch-900 transition-transform duration-300 hover:scale-105 active:scale-95 disabled:opacity-60 ${
                   rolling ? "dice-rolling" : ""
-                } ${founder ? "bg-gold shadow-[0_0_28px_oklch(0.83_0.135_88/0.45)]" : "bg-grass"}`}
+                } ${founder ? "bg-gold shadow-[0_0_40px_oklch(0.91_0.09_95/0.45)]" : "bg-grass shadow-[0_0_40px_oklch(0.83_0.15_80/0.45)]"}`}
                 aria-label="Roll the dice"
               >
-                🎲
+                <svg viewBox="0 0 24 24" className="h-14 w-14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                  <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" />
+                  <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none" />
+                  <circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none" />
+                  <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
+                  <circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none" />
+                  <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none" />
+                </svg>
               </button>
               <span className="font-display text-sm tnum text-chalk-dim" aria-live="polite">
                 {dailyLoading
@@ -255,17 +262,24 @@ export function DraftView() {
           )}
 
           {complete && !current && (
-            <div className="rounded-2xl border border-grass/30 bg-pitch-800 p-8 text-center text-chalk-dim">
-              Squad complete. Time to chase 38-0.
+            <div className="rounded-2xl border border-grass/40 bg-pitch-850 p-8 text-center">
+              <div className="font-poster text-4xl uppercase leading-none text-grass">Squad complete</div>
+              <p className="mt-2 text-sm text-chalk-dim">Time to chase 38-0.</p>
             </div>
           )}
 
           {current && (
-            <div className="pop space-y-4 rounded-2xl border border-pitch-600/70 bg-pitch-850 p-5">
+            <div className="pop space-y-4 rounded-2xl border border-pitch-600/70 bg-pitch-850 p-4 sm:p-5">
               <div>
-                <div className="text-[11px] uppercase tracking-[0.2em] text-grass">You rolled</div>
-                <div className="font-display text-2xl font-bold leading-tight">{current.clubName}</div>
-                <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                <div className="wipe-in flex items-stretch">
+                  <span className="flex items-center bg-grass px-3 font-poster text-sm tracking-[0.14em] text-pitch-900">
+                    YOU ROLLED
+                  </span>
+                  <span className="min-w-0 flex-1 bg-chalk px-3 py-1.5 font-poster text-2xl uppercase leading-tight text-pitch-900 sm:text-3xl">
+                    {current.clubName}
+                  </span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
                   <Badge>{current.league}</Badge>
                   <Badge>{current.seasonLabel}</Badge>
                   {current.finalPosition > 0 && <Badge>finished #{current.finalPosition}</Badge>}
@@ -275,7 +289,7 @@ export function DraftView() {
               <div className="text-[11px] uppercase tracking-wider text-chalk-dim">
                 Pick one for an open slot
               </div>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="border-t border-pitch-600/60">
                 {stuck && (
                   <div className="col-span-full space-y-2">
                     <p className="text-sm text-amber">
@@ -324,13 +338,13 @@ export function DraftView() {
                     >
                       <PlayerChip player={p} onClick={() => pick(p, options[0].slot.id)} />
                       {options.length > 1 && (
-                        <div className="mt-1 flex flex-wrap items-center gap-1 pl-1">
+                        <div className="flex flex-wrap items-center gap-1.5 py-2 pl-[3.5rem]">
                           {options.map(({ slot, natural }) => (
                             <button
                               key={slot.role}
                               onClick={() => pick(p, slot.id)}
                               title={natural ? "His real position" : "Playable, off his documented role"}
-                              className={`rounded-md px-2 py-0.5 text-[10px] font-bold tracking-wide transition-colors ${
+                              className={`min-h-8 rounded-md px-2.5 text-[11px] font-bold tracking-wide transition-colors ${
                                 natural
                                   ? "bg-gold/15 text-gold ring-1 ring-gold/40 hover:bg-gold hover:text-pitch-900"
                                   : "bg-pitch-800 text-chalk-dim ring-1 ring-pitch-600/60 hover:bg-grass hover:text-pitch-900"
@@ -350,7 +364,7 @@ export function DraftView() {
               <button
                 onClick={reroll}
                 disabled={draft.rerollsRemaining <= 0}
-                className="w-full rounded-full border border-pitch-600 bg-pitch-700 px-4 py-2 text-sm text-chalk-dim transition-colors hover:border-grass/50 hover:text-chalk disabled:cursor-not-allowed disabled:opacity-40"
+                className="min-h-12 w-full rounded-full border border-pitch-600 px-4 py-2 text-sm font-semibold text-chalk-dim transition-colors hover:border-grass/60 hover:text-chalk disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Reroll · {draft.rerollsRemaining} left
               </button>
