@@ -6,13 +6,13 @@ export function Tracker38({ cells }: { cells: TrackerCell[] }) {
   return (
     <div className="grid grid-cols-[repeat(19,minmax(0,1fr))] gap-1">
       {cells.map((c, i) => {
-        const base = "grid aspect-square place-items-center rounded-[3px] text-[10px] font-bold tnum";
+        const base = "grid aspect-square place-items-center rounded-[4px] text-[10px] font-bold tnum";
         if (c.r === null) {
           return <div key={i} className={`${base} border border-pitch-600/50`} />;
         }
         const tone =
           c.r === "W"
-            ? "bg-grass text-pitch-900"
+            ? "bg-grass text-pitch-900 shadow-[0_0_12px_oklch(0.83_0.15_80/0.4)]"
             : c.r === "D"
             ? "bg-amber text-pitch-900"
             : "bg-rust text-chalk";

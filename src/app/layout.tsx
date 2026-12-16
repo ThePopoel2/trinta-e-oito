@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, Inter, Anton } from "next/font/google";
+import { Archivo, Big_Shoulders } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import Link from "next/link";
 import { NavLinks } from "@/components/NavLinks";
@@ -16,9 +16,17 @@ const SUPABASE_ORIGIN = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL.trim()).origin
   : null;
 
-const display = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-space" });
-const body = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const poster = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton" });
+// Matchnight type system: Archivo carries UI + data (tabular figures),
+// Big Shoulders (opsz axis -> display cut at large sizes) is the scoreboard voice.
+const body = Archivo({ subsets: ["latin", "latin-ext"], variable: "--font-archivo" });
+const poster = Big_Shoulders({
+  subsets: ["latin", "latin-ext"],
+  axes: ["opsz"],
+  variable: "--font-shoulders",
+  // no metric overrides exist for this family; fall back to a condensed face
+  adjustFontFallback: false,
+  fallback: ["Impact", "Arial Narrow", "sans-serif"],
+});
 
 const DESCRIPTION =
   "Free browser football game. Draft an XI from 35 years of real football history and chase the impossible perfect season: 38 wins, 0 draws, 0 losses.";
@@ -91,13 +99,13 @@ const JSON_LD = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c2018",
+  themeColor: "#0f1a16",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${poster.variable} h-full antialiased`}>
+    <html lang="en" className={`${body.variable} ${poster.variable} h-full antialiased`}>
       <head>{SUPABASE_ORIGIN && <link rel="preconnect" href={SUPABASE_ORIGIN} crossOrigin="anonymous" />}</head>
       <body className="flex min-h-full flex-col">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
@@ -110,13 +118,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           }}
         />
         <LangProvider>
-        <header className="sticky top-0 z-20 border-b border-pitch-600/60 bg-pitch-900/85 backdrop-blur">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-2.5">
-            <Link href="/" className="group flex items-baseline gap-2">
-              <span className="font-poster text-2xl leading-none tracking-wide text-chalk">
-                38<span className="text-gold">–</span>0
+        <header className="sticky top-0 z-20 border-b border-pitch-600/50 bg-pitch-900/80 backdrop-blur-md">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3 sm:px-8">
+            <Link href="/" className="group flex items-baseline gap-3">
+              <span className="font-poster text-[28px] font-black leading-none text-chalk">
+                38<span className="text-grass">–</span>0
               </span>
-              <span className="hidden text-[9px] uppercase tracking-[0.3em] text-chalk-dim/60 md:inline">
+              <span className="hidden text-[10px] uppercase tracking-[0.28em] text-chalk-dim md:inline">
                 the unbeaten season
               </span>
             </Link>
