@@ -20,6 +20,7 @@ import {
   createRng,
   createSeasonRun,
   dailySeed,
+  eligiblePlayers,
   finishRun,
   formationByName,
   isComplete,
@@ -210,6 +211,40 @@ function rollPool(s: Pick<DraftStore, "mode" | "weeklyRule" | "clubSeasons" | "p
 
 function rollSeed(key: string | null, kind: string, nonce: number): string {
   return key ? `${key}:${kind}:${nonce}` : `${kind}:${nonce}:${Date.now()}`;
+}
+
+/** Players from `cs` the user could actually sign right now: fits an open
+ * slot, not already in the XI (by folded name), within budget and the weekly
+ * OVR cap. Mirrors the guards in `pick` and the DraftView list. */
+export function pickablePlayers(
+  s: Pick<DraftStore, "draft" | "budget" | "weeklyRule">,
+  cs: ClubSeason
+): SeedPlayer[] {
+  const signed = new Set(s.draft.picks.map((p) => fold(p.player.name)));
+  return eligiblePlayers(cs, s.draft).filter(
+    (p) =>
+      !signed.has(fold(p.name)) &&
+      (s.budget === null || canAfford(s.budget, s.draft.picks, s.draft.formation.slots.length, p.rating.ovr)) &&
+      (s.weeklyRule?.maxOvr === undefined || p.rating.ovr <= s.weeklyRule.maxOvr)
+  );
+}
+
+const MAX_ROLL_TRIES = 40;
+
+/** Roll the dice, skipping club-seasons with nobody signable so a draft can
+ * never soft-lock (no pick possible, no rerolls left). Deterministic: the
+ * first try uses the same seed as before, skips advance the nonce. */
+function rollUsable(s: DraftStore, kind: string): { cs: ClubSeason; nonce: number } {
+  const pool = rollPool(s);
+  const key = seedKeyFor(s);
+  let nonce = s.rollNonce;
+  let cs: ClubSeason | null = null;
+  for (let i = 0; i < MAX_ROLL_TRIES; i++) {
+    nonce += 1;
+    cs = rollClubSeason(pool, createRng(rollSeed(key, kind, nonce)));
+    if (pickablePlayers(s, cs).length > 0) break;
+  }
+  return { cs: cs!, nonce };
 }
 
 const cleanSession = {
@@ -534,9 +569,7 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
   setTactic: (t) => set({ tactic: t }),
 
   roll: () => {
-    const s = get();
-    const nonce = s.rollNonce + 1;
-    const cs = rollClubSeason(rollPool(s), createRng(rollSeed(seedKeyFor(s), "roll", nonce)));
+    const { cs, nonce } = rollUsable(get(), "roll");
     set((st) => ({ current: cs, rollNonce: nonce, draft: { ...st.draft, rollsUsed: st.draft.rollsUsed + 1 } }));
   },
 
@@ -558,8 +591,7 @@ export const useDraftStore = create<DraftStore>((set, get) => ({
   reroll: () => {
     const s = get();
     if (s.draft.rerollsRemaining <= 0) return;
-    const nonce = s.rollNonce + 1;
-    const cs = rollClubSeason(rollPool(s), createRng(rollSeed(seedKeyFor(s), "reroll", nonce)));
+    const { cs, nonce } = rollUsable(s, "reroll");
     set({ current: cs, rollNonce: nonce, draft: { ...s.draft, rerollsRemaining: s.draft.rerollsRemaining - 1 } });
   },
 

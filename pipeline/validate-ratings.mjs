@@ -15,7 +15,7 @@ for (const r of REFERENCE) {
   const ovr = index.get(`${fold(r.name)}|${r.season}`);
   if (ovr == null) { missing++; console.log(`  ?  ${r.name} ${r.season}: NOT FOUND`); continue; }
   const ok = ovr >= r.lo && ovr <= r.hi;
-  ok ? pass++ : fail++;
+  if (ok) pass++; else fail++;
   console.log(`  ${ok ? "OK " : "XX "} ${r.name} ${r.season}: ${ovr} (want ${r.lo}-${r.hi})`);
 }
 

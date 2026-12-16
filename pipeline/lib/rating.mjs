@@ -250,7 +250,7 @@ export function posGroup(position, role) {
 /** The raw output rate that defines a player's cohort percentile. FWD/MID:
  *  (goals+assists) per 90 (minutes) or per app. GK: clean-sheet rate. Returns
  *  null when no usable stat (caller then uses the fame prior). */
-export function outputRate(s, position, role) {
+export function outputRate(s, position) {
   if (position === "GK") {
     if (s.cleanSheets != null && s.apps > 0) return s.cleanSheets / s.apps;
     if (s.teamCleanSheetRate != null) return s.teamCleanSheetRate;

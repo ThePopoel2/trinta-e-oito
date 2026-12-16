@@ -50,7 +50,7 @@ export default function PlayPage() {
         Every mode drafts from the full record book. Finish a free-play run to challenge a friend with the same dice.
       </p>
       <section className="mb-8">
-        <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-grass">Today's games</h2>
+        <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-grass">Today&apos;s games</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {([
             ["/daily", "Liga do Dia", "Everyone's dealt the same dice. Top the global table."],

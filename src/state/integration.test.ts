@@ -239,6 +239,27 @@ describe("persistence: active roll is kept across reload", () => {
   });
 });
 
+describe("rolls never soft-lock the draft", () => {
+  it("skips club-seasons with nobody signable for the open slots", () => {
+    const store = useDraftStore;
+    store.getState().startFree();
+    // only goalkeepers in the useless squads; one usable squad with a DEF
+    const useless = Array.from({ length: 5 }, () => squadFor(["GK"]));
+    const usable = squadFor(["DEF"]);
+    store.setState({ dataLoaded: true, clubSeasons: [...useless, usable], formationConfirmed: true });
+    // fill the GK slot so GK-only squads have no fit
+    const gkSlot = store.getState().draft.formation.slots.find((s) => s.category === "GK")!;
+    const gk = squadFor(["GK"]);
+    store.setState({ current: gk });
+    store.getState().pick(gk.players[0], gkSlot.id);
+    for (let i = 0; i < 10; i++) {
+      store.getState().roll();
+      expect(store.getState().current?.id).toBe(usable.id);
+      store.setState({ current: null });
+    }
+  });
+});
+
 describe("duel handoff", () => {
   it("records player 1, then resets the board for player 2 on the same seed", () => {
     const store = useDraftStore;

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { eligiblePlayers, isComplete, openSlots, canAfford, remainingBudget, linesOf, isNaturalFit, BUDGET_DEFAULT, Position, FormationSlot } from "@/engine";
 import { fold } from "@/lib/fold";
-import { useDraftStore, filterPool } from "@/state/draftStore";
+import { useDraftStore, filterPool, pickablePlayers } from "@/state/draftStore";
 import { FormationPicker } from "./FormationPicker";
 import { getFounder } from "@/state/storage";
 import { useClientValue } from "@/state/useClientValue";
@@ -83,6 +83,7 @@ export function DraftView() {
   }
   const open = openSlots(draft);
   const eligible = current ? eligiblePlayers(current, draft) : [];
+  const stuck = current !== null && pickablePlayers({ draft, budget, weeklyRule }, current).length === 0;
   const filled = draft.picks.length;
   const picking = formationConfirmed || draft.picks.length > 0;
 
@@ -275,10 +276,20 @@ export function DraftView() {
                 Pick one for an open slot
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                {eligible.length === 0 && (
-                  <p className="col-span-full text-sm text-amber">
-                    No fit for your open slots from this squad. Reroll.
-                  </p>
+                {stuck && (
+                  <div className="col-span-full space-y-2">
+                    <p className="text-sm text-amber">
+                      Nobody from this squad fits your open slots{draft.rerollsRemaining > 0 ? ". Reroll." : "."}
+                    </p>
+                    {draft.rerollsRemaining <= 0 && (
+                      <button
+                        onClick={roll}
+                        className="rounded-full bg-grass px-4 py-1.5 text-sm font-bold text-pitch-900"
+                      >
+                        Roll again (free)
+                      </button>
+                    )}
+                  </div>
                 )}
                 {eligible.map((p) => {
                   // every open slot in a line he really played, deduped by role; natural fits first

@@ -88,7 +88,7 @@ export default async function VersusPage({ params }: { params: Promise<{ pair: s
       </div>
 
       <div className="mt-7 grid gap-6 sm:grid-cols-2">
-        {[{ career: A, s: sa, slug: entry.a }, { career: B, s: sb, slug: entry.b }].map(({ career, s, slug }) => (
+        {[{ career: A, slug: entry.a }, { career: B, slug: entry.b }].map(({ career, slug }) => (
           <div key={slug}>
             <h2 className="text-[11px] uppercase tracking-wider text-chalk-dim">
               {career[0].display} · best seasons
